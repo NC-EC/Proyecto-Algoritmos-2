@@ -32,6 +32,7 @@ TOL = 1e-9
 
 PAIRS_CSV = config.RESULTADOS_DIR / "parejas.csv"
 MIN_CSV = config.RESULTADOS_DIR / "rutas_minimo.csv"
+EXT_CSV = config.RESULTADOS_DIR / "rutas_extenso.csv"
 
 #------------------------------------------------------------------------------------------------------------------
 #   Auxiliar functions
@@ -164,12 +165,17 @@ def min_bank(data):
     pairs = [p for p in read_csv(PAIRS_CSV) if p["banco"] == "minimo"]
     run_bank(pairs, data, MIN_CSV, "Banco mínimo")
 
+
+def full_bank(data):
+    run_bank(read_csv(PAIRS_CSV), data, EXT_CSV, "Banco extenso")
+
 #------------------------------------------------------------------------------------------------------------------
 #   Program
 #------------------------------------------------------------------------------------------------------------------
 STEPS = {
     "parejas": make_pairs,
     "minimo": min_bank,
+    "extenso": full_bank,
 }
 
 if __name__ == "__main__":
