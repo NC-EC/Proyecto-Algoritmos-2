@@ -35,6 +35,7 @@ MIN_CSV = config.RESULTADOS_DIR / "rutas_minimo.csv"
 EXT_CSV = config.RESULTADOS_DIR / "rutas_extenso.csv"
 TT_CSV = config.RESULTADOS_DIR / "rutas_travel_time.csv"
 WEIGHTS_CSV = config.RESULTADOS_DIR / "rutas_pesos.csv"
+SUMMARY_CSV = config.RESULTADOS_DIR / "rutas_resumen.csv"
 
 #------------------------------------------------------------------------------------------------------------------
 #   Auxiliar functions
@@ -198,6 +199,55 @@ def compare_weights():
     print(f"La ruta más rápida es distinta de la más corta en {n} de {len(rows)} parejas")
 
 #------------------------------------------------------------------------------------------------------------------
+#   Summary
+#------------------------------------------------------------------------------------------------------------------
+def is_optimal(row):
+    return row["termino"] == "sí" and row["costo_relativo"] != "" and abs(float(row["costo_relativo"]) - 1) <= TOL
+
+
+def summary_row(weight, name, cat, rows):
+    done = [r for r in rows if r["termino"] == "sí"]
+    ratios = [float(r["costo_relativo"]) for r in done if r["costo_relativo"] != ""]
+    return {"peso": weight, "algoritmo": name, "categoria": cat,
+            "pct_termino": round(100 * len(done) / len(rows), 2),
+            "mediana_tiempo_s": round(statistics.median(float(r["tiempo_s"]) for r in rows), 6),
+            "mediana_expandidos": statistics.median(int(r["expandidos"]) for r in rows),
+            "media_costo_relativo": round(statistics.mean(ratios), 6) if ratios else "",
+            "pct_optimas": round(100 * sum(map(is_optimal, rows)) / len(rows), 2),
+            "por_defecto": "no"}
+
+
+def pick_default(summary):
+    # Termina siempre y da la ruta más corta; entre esos, el de menor mediana de tiempo
+    length = [r for r in summary if r["peso"] == "length"]
+    valid = [name for name in ALGORITHMS
+             if all(r["pct_termino"] == 100 and r["pct_optimas"] == 100
+                    for r in length if r["algoritmo"] == name and r["categoria"] in CATEGORIES)]
+    times = {r["algoritmo"]: r["mediana_tiempo_s"] for r in length if r["categoria"] == "todas"}
+    return min(valid, key=times.get)
+
+
+def summarize(data=None):
+    summary = []
+    for weight, path in (("length", EXT_CSV), ("travel_time", TT_CSV)):
+        rows = read_csv(path)
+        for name in ALGORITHMS:
+            mine = [r for r in rows if r["algoritmo"] == name]
+            for cat in CATEGORIES:
+                summary.append(summary_row(weight, name, cat, [r for r in mine if r["categoria"] == cat]))
+            summary.append(summary_row(weight, name, "todas", mine))
+
+    best = pick_default(summary)
+    for r in summary:
+        if r["peso"] == "length" and r["algoritmo"] == best:
+            r["por_defecto"] = "sí"
+    write_csv(SUMMARY_CSV, summary)
+    print(f"Resumen: {len(summary)} filas en {SUMMARY_CSV.name}")
+    print(f"Algoritmo por defecto: {best}")
+    if getattr(config, "ALGORITMO_DEFECTO", None) != best:
+        print(f'AVISO: poner ALGORITMO_DEFECTO = "{best}" en config.py')
+
+#------------------------------------------------------------------------------------------------------------------
 #   Program
 #------------------------------------------------------------------------------------------------------------------
 STEPS = {
@@ -205,6 +255,7 @@ STEPS = {
     "minimo": min_bank,
     "extenso": full_bank,
     "travel_time": travel_time_bank,
+    "resumen": summarize,
 }
 
 if __name__ == "__main__":
