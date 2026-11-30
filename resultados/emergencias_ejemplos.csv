@@ -1,0 +1,8 @@
+﻿lugar,lat,lon,hospital_region,linea_recta_m,ruta_m,viaje_min,expandidos,busqueda_ms,mas_cercano_por_calle,ruta_mas_cercana_m,coincide
+Catedral Metropolitana,13.69852,-89.19108,Unidad de Medicina Física y Rehabilitación del ISSS,1300,1337,1.6,26,0.2,Unidad de Medicina Física y Rehabilitación del ISSS,1337,sí
+Metrocentro,13.70607,-89.21162,Hospital Instituto del Cáncer,650,643,0.7,20,0.1,Hospital Instituto del Cáncer,643,sí
+Estadio Cuscatlán,13.68113,-89.22235,ISSS Monserrat,1415,2032,3.0,61,0.3,ISSS Monserrat,2032,sí
+Universidad de El Salvador,13.71938,-89.20292,Hospital Benjamín Bloom,586,1832,2.2,150,0.7,ISSS Zacamil,1137,no
+Plaza Mundo Soyapango,13.69834,-89.15025,Hospital Amatepec ISSS,1459,3645,4.1,458,2.4,Unidad Médica ISSS Ilopango,2375,no
+Junto a una frontera (dentro),13.69912,-89.19761,Unidad de Medicina Física y Rehabilitación del ISSS,691,707,1.0,15,0.1,Hospital 1 de Mayo,644,no
+Junto a una frontera (fuera),13.69866,-89.19789,Hospital 1 de Mayo,691,844,1.3,14,0.1,Hospital 1 de Mayo,844,sí

@@ -1,0 +1,21 @@
+﻿lugar,consulta,lat,lon,fuente,fecha_geocodificacion,dist_vertice_m,dentro_del_mapa
+Catedral Metropolitana,"Catedral Metropolitana, San Salvador, El Salvador",13.6985228,-89.1910796,Nominatim,2026-11-30,111.62,sí
+Palacio Nacional,"Palacio Nacional, San Salvador, El Salvador",13.6977245,-89.1918089,Nominatim,2026-11-30,113.03,sí
+Teatro Nacional,"Teatro Nacional, San Salvador, El Salvador",13.6986371,-89.1903826,Nominatim,2026-11-30,75.33,sí
+Mercado Central,"Mercado Central, San Salvador, El Salvador",13.694801,-89.1957725,Nominatim,2026-11-30,80.53,sí
+Plaza Gerardo Barrios,"Plaza Gerardo Barrios, San Salvador, El Salvador",13.697617,-89.1911714,Nominatim,2026-11-30,149.1,sí
+Monumento al Divino Salvador del Mundo,"Monumento al Divino Salvador del Mundo, San Salvador, El Salvador",13.7012746,-89.2244537,Nominatim,2026-11-30,54.68,sí
+Estadio Cuscatlán,"Estadio Cuscatlán, San Salvador, El Salvador",13.6811279,-89.2223484,Nominatim,2026-11-30,135.99,sí
+Estadio Jorge Mágico González,"Estadio Jorge Mágico González, San Salvador, El Salvador",13.698293,-89.2154046,Nominatim,2026-11-30,102.16,sí
+Metrocentro,"Metrocentro, San Salvador, El Salvador",13.7060686,-89.2116212,Nominatim,2026-11-30,139.99,sí
+Galerías Escalón,"Galerías Escalón, San Salvador, El Salvador",13.7031333,-89.2290927,Nominatim,2026-11-30,28.67,sí
+Universidad de El Salvador,"Universidad de El Salvador, San Salvador, El Salvador",13.7193765,-89.2029235,Nominatim,2026-11-30,237.72,sí
+Universidad Centroamericana José Simeón Cañas,"Universidad Centroamericana José Simeón Cañas, San Salvador, El Salvador",13.6806499,-89.2358773,Nominatim,2026-11-30,181.47,sí
+Hospital Rosales,"Hospital Rosales, San Salvador, El Salvador",13.7017111,-89.2075106,Nominatim,2026-11-30,108.77,sí
+Parque Cuscatlán,"Parque Cuscatlán, San Salvador, El Salvador",13.698802,-89.206713,Nominatim,2026-11-30,129.27,sí
+Parque Bicentenario,"Parque Bicentenario, San Salvador, El Salvador",13.690728,-89.2536233,Nominatim,2026-11-30,372.86,sí
+Zona Rosa,"Zona Rosa, San Salvador, El Salvador",13.6986014,-89.1969982,Nominatim,2026-11-30,83.03,sí
+Torre Futura,"Torre Futura, San Salvador, El Salvador",13.7086313,-89.2408562,Nominatim,2026-11-30,40.39,sí
+Basílica Sagrado Corazón,"Basílica Sagrado Corazón, San Salvador, El Salvador",13.7002602,-89.1980491,Nominatim,2026-11-30,56.44,sí
+Museo de Arte de El Salvador,"Museo de Arte de El Salvador, San Salvador, El Salvador",13.6927716,-89.2420699,Nominatim,2026-11-30,138.0,sí
+Plaza Mundo Soyapango,"Plaza Mundo Soyapango, San Salvador, El Salvador",13.6983366,-89.1502479,Nominatim,2026-11-30,121.76,sí

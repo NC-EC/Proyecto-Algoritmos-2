@@ -7,3 +7,10 @@ __pycache__/
 # Grafos descargados de OpenStreetMap (se regeneran)
 cache/*
 !cache/.gitkeep
+
+# Secretos
+secretos.py
+
+# MacOS
+
+.DS_Store

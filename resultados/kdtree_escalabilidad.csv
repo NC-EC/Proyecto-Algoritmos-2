@@ -1,0 +1,10 @@
+﻿n,fuente,construccion_media_s,construccion_desv_s,altura,consulta_kd_us,consulta_exhaustiva_us,aceleracion,nodos_visitados_promedio,nodos_totales_arbol,log2_n
+500,vértices reales,0.000515,2.4e-05,9,2.63,31.695,12.1,20.93,999,8.966
+1000,vértices reales,0.001111,3.8e-05,10,2.995,62.499,20.9,23.85,1999,9.966
+2000,vértices reales,0.002452,4.4e-05,11,3.122,127.182,40.7,25.05,3999,10.966
+5000,vértices reales,0.007014,2.8e-05,13,3.684,312.555,84.8,29.25,9999,12.288
+10000,vértices reales,0.014707,7.9e-05,14,3.848,632.882,164.5,30.89,19999,13.288
+13662,vértices reales (todos),0.018954,0.000113,14,4.812,812.582,168.9,32.95,27323,13.738
+25000,sintéticos uniformes,0.040748,0.000202,15,3.191,1561.918,489.5,25.1,49999,14.61
+50000,sintéticos uniformes,0.087347,0.000146,16,3.44,3150.138,915.9,26.14,99999,15.61
+100000,sintéticos uniformes,0.192352,0.000276,17,4.03,6330.79,1570.9,27.14,199999,16.61

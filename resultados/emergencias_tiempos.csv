@@ -1,0 +1,5 @@
+﻿metodo,ubicaciones,tiempo_medio_ms,desv_ms,veces_mas_lento_que_a
+(a) Región de Voronoi + 1 ruta A*,100,1.22,2.16,1.0
+(b) A* a los 39 hospitales,100,561.25,224.33,459.9
+(c) UCS con todos los hospitales como meta,100,2.31,2.17,1.9
+(b) y (c) dan la misma distancia,100,100,,

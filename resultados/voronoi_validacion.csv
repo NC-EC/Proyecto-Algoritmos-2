@@ -1,0 +1,7 @@
+﻿prueba,resultado,detalle
+Tiempo de construcción (s),0.0017 ± 0.0001,"39 sitios, 5 repeticiones, casco de 22 vértices"
+Puntos en la región del hospital más cercano,100.00 %,"10,000 de 10,000 puntos aleatorios contra fuerza bruta"
+Puntos en más de una región,0,fronteras incluidas
+Hospitales dentro de su propia región,39 de 39,
+Suma de áreas contra área del casco,185.3200 km²,"casco 185.3200 km², error relativo 1.6e-12"
+Regiones convexas,39 de 39,

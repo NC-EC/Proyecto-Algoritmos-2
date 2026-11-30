@@ -74,6 +74,7 @@ class MapSearchProblem(SearchProblem):
 
     def reset(self):
         self.expanded = 0
+        self.explored = []
         self.t0 = time.perf_counter()
 
     def check_time(self):
@@ -84,6 +85,7 @@ class MapSearchProblem(SearchProblem):
         # Se llama una vez por nodo expandido
         self.check_time()
         self.expanded += 1
+        self.explored.append(state)
         return [v for v, _, _ in self.adj[state]]
 
     def result(self, state, action):
@@ -110,6 +112,7 @@ def expand(problem, queue, parents, other, nbrs):
         u = queue.popleft()
         problem.check_time()
         problem.expanded += 1
+        problem.explored.append(u)
         for v, _, _ in nbrs[u]:
             if v not in parents:
                 parents[v] = u

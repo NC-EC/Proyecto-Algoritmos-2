@@ -1,0 +1,3 @@
+﻿ejemplo,lat,lon,crs_destino,x_osmnx_m,y_osmnx_m,x_pyproj_m,y_pyproj_m,dif_osmnx_pyproj_mm,dif_contra_grafo_mm
+Catedral Metropolitana,13.6985228,-89.1910796,EPSG:32616,263026.776,1515458.2459,263026.776,1515458.2459,0.0,
+Vértice 191997673,13.6931963,-89.2055675,EPSG:32616,261453.792,1514883.0362,261453.792,1514883.0362,0.0,0.0

@@ -1,0 +1,2 @@
+﻿vertices,repeticiones,tiempo_medio_s,desv_est_s,tiempo_min_s,tiempo_max_s,altura,log2_n,hojas,hojas_con_varios_puntos,metodo_mediana
+13662,5,0.019042,0.000133,0.018939,0.019253,14,13.74,13662,0,ordenar en cada nivel (O(n log^2 n))

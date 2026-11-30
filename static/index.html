@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutas San Salvador · Planeador y servicio de emergencias</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<script src="/static/leaflet/leaflet.js"></script>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --surface: #ffffff; --surface-2: #f5f6f8; --surface-3: #eceef2;
+    --border: #e4e7ec; --border-strong: #cfd4dc;
+    --text: #101828; --text-2: #475467; --text-3: #667085;
+    --accent: #1d4ed8; --accent-hover: #1e40af; --accent-soft: #eef3ff;
+    --danger: #c81e1e; --danger-soft: #fef3f2;
+    --warning: #a15c07; --warning-soft: #fffaeb;
+    --success: #067647; --success-soft: #ecfdf3;
+    --radius-sm: 6px; --radius: 10px; --radius-lg: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 12px 32px rgba(16, 24, 40, .12);
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.45 var(--font); color: var(--text); background: var(--surface-2);
+               -webkit-font-smoothing: antialiased; }
+  body { display: grid; grid-template-columns: 420px 1fr; }
+  .stage { position: relative; min-width: 0; }
+  #map { height: 100vh; background: #e9ebee; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); }
+  svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2;
+          stroke-linecap: round; stroke-linejoin: round; }
+
+  .panel { position: relative; z-index: 1000; height: 100vh; display: flex; flex-direction: column;
+           background: var(--surface); border-right: 1px solid var(--border); overflow: hidden; }
+  .panel-head { padding: 18px 18px 14px; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+                background: var(--accent); color: #fff; }
+  .brand-mark svg.i { width: 18px; height: 18px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .meta { margin: 2px 0 0; font-size: 12px; color: var(--text-3); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  .panel-foot { border-top: 1px solid var(--border); padding: 14px 18px 16px; background: var(--surface-2); }
+  h2 { margin: 0 0 4px; font-size: 14px; font-weight: 650; }
+  .hint { margin: 0 0 14px; color: var(--text-2); font-size: 13px; }
+
+  .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
+               background: var(--surface-3); border-radius: var(--radius); }
+  .segmented button { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0;
+                      background: transparent; color: var(--text-2); font: 500 13px var(--font); padding: 7px 8px;
+                      border-radius: 7px; cursor: pointer; transition: background .15s var(--ease), color .15s; }
+  .segmented button:hover { color: var(--text); }
+  .segmented button.on { background: var(--surface); color: var(--text);
+                         box-shadow: 0 1px 2px rgba(16, 24, 40, .08), 0 0 0 1px var(--border); }
+  .segmented-sm button { font-size: 12.5px; padding: 6px; }
+  .segmented-sm span { color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .field span { display: block; font-size: 12px; font-weight: 550; color: var(--text-2); margin-bottom: 4px; }
+  select { width: 100%; appearance: none; font: 13px var(--font); color: var(--text); padding: 7px 28px 7px 10px;
+           border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
+  .select { position: relative; }
+  .select svg.i { position: absolute; right: 9px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%);
+                  color: var(--text-3); pointer-events: none; }
+  .switch { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; color: var(--text);
+            cursor: pointer; }
+  .switch input { appearance: none; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 99px;
+                  background: var(--border-strong); position: relative; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+                         border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .2);
+                         transition: transform .15s var(--ease); }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(12px); }
+  .switch-sm { font-size: 12px; color: var(--text-2); margin: 10px 0 0; }
+  .toggles { margin: 12px 0; }
+  .actions { display: flex; gap: 8px; margin: 12px 0 4px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 550 13px var(--font);
+         padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer;
+         transition: background .15s, border-color .15s, color .15s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface-2); }
+  .btn-ghost { background: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-3); color: var(--text); }
+  .btn-sm { padding: 6px 10px; font-size: 12.5px; }
+  .btn-block { width: 100%; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .result { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+             color: var(--text-3); margin-bottom: 4px; }
+  .title { font-size: 16px; font-weight: 650; margin-bottom: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px; }
+  .stat-label { display: block; font-size: 11.5px; color: var(--text-3); margin-bottom: 2px; }
+  .stat-value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .stat-value small { font-size: 12px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+  .compare { margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th { font-weight: 550; color: var(--text-3); text-align: right; padding: 6px 3px; border-bottom: 1px solid var(--border); }
+  td { text-align: right; padding: 7px 3px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.best td { font-weight: 600; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 600; }
+  .badge-ok { background: var(--success-soft); color: var(--success); }
+  .badge-warn { background: var(--warning-soft); color: var(--warning); }
+  .badge-bad { background: var(--danger-soft); color: var(--danger); }
+  .callout { display: flex; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm);
+             font-size: 13px; }
+  .callout svg.i { margin-top: 2px; }
+  .callout-warn { background: var(--warning-soft); color: var(--warning); }
+  .callout-ok { background: var(--success-soft); color: var(--success); }
+  .callout b { font-weight: 650; }
+  .progress { height: 4px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width .3s var(--ease); }
+  .empty { color: var(--text-3); font-size: 13px; }
+
+  .device-head { display: flex; justify-content: space-between; align-items: center; }
+  .device-title { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 13px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+  .status.on { color: var(--success); } .status.on i { background: #12b76a; }
+  .status.late { color: var(--warning); } .status.late i { background: #f79009; }
+  .device .actions { margin: 10px 0 6px; }
+  .device .meta { word-break: break-all; font-size: 11px; }
+  .log { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; color: var(--text-2); }
+  .log li { padding: 3px 0; } .log li:nth-child(n+6) { display: none; } .log time { color: var(--text-3); margin-right: 6px; }
+
+  .legend { position: absolute; z-index: 1000; right: 16px; bottom: 28px; background: var(--surface);
+            border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 10px 12px; font-size: 12px; color: var(--text-2); min-width: 190px; }
+  .legend div { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .sw { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+  .ln { width: 16px; height: 0; border-top: 3px solid; flex: none; border-radius: 2px; }
+  .toast { position: absolute; z-index: 1100; top: 16px; left: 50%; transform: translate(-50%, -12px); opacity: 0;
+           display: flex; gap: 12px; align-items: flex-start; min-width: 380px; background: var(--surface);
+           border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: var(--radius);
+           box-shadow: var(--shadow); padding: 12px 16px; transition: transform .25s var(--ease), opacity .25s;
+           pointer-events: none; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .toast svg.i { color: var(--danger); width: 20px; height: 20px; margin-top: 1px; }
+  .toast strong { display: block; font-size: 13.5px; }
+  .toast span { font-size: 13px; color: var(--text-2); }
+
+  .mk-hosp { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid #98a2b3;
+             display: grid; place-items: center; box-shadow: 0 1px 2px rgba(16, 24, 40, .25); }
+  .mk-hosp.urg { border: 2px solid var(--danger); }
+  .mk-hosp svg { width: 10px; height: 10px; fill: var(--danger); }
+  .mk-pin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; color: #fff; display: grid;
+            place-items: center; font: 700 11px var(--font); box-shadow: 0 1px 3px rgba(16, 24, 40, .35); }
+  .mk-disp { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: #fff; display: grid;
+             place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(16, 24, 40, .35); }
+  .leaflet-tooltip { font: 12px var(--font); border-radius: 6px; }
+  .leaflet-control-attribution { font-size: 10px; }
+</style>
+</head>
+<body>
+<aside class="panel" aria-label="Controles">
+  <header class="panel-head">
+    <div class="brand">
+      <span class="brand-mark"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></span>
+      <div>
+        <h1>Rutas San Salvador</h1>
+        <p class="meta num" id="info">Cargando mapa…</p>
+      </div>
+    </div>
+    <nav class="segmented" aria-label="Modo">
+      <button data-modo="vertice"><svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Vértice</span></button>
+      <button data-modo="ruta"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span>Ruta</span></button>
+      <button data-modo="emergencia"><svg class="i" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1M2 12h1M12 2v1M4.9 4.9l.7.7M19.1 4.9l-.7.7M12 12v6"/></svg><span>Emergencia</span></button>
+    </nav>
+  </header>
+
+  <div class="panel-body">
+    <section class="mode" id="p-vertice">
+      <h2>Vértice más cercano</h2>
+      <p class="hint">Haz clic en cualquier punto. El árbol KD encuentra la esquina del grafo más cercana y la compara con la búsqueda exhaustiva.</p>
+      <div id="r-vertice"></div>
+    </section>
+
+    <section class="mode" id="p-ruta">
+      <h2>Planeador de rutas</h2>
+      <p class="hint" id="hintRuta">Haz clic en el origen y después en el destino.</p>
+      <div class="fields">
+        <label class="field"><span>Algoritmo</span><div class="select"><select id="alg"></select><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></label>
+        <label class="field"><span>Costo</span><div class="select"><select id="peso"><option value="distancia">Distancia</option><option value="tiempo">Tiempo de viaje</option></select><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></label>
+      </div>
+      <label class="switch"><input type="checkbox" id="verExplorados" checked><span>Mostrar los nodos explorados</span></label>
+      <div class="actions">
+        <button class="btn btn-primary" id="btnCarrera" disabled>Comparar los 7 algoritmos</button>
+        <button class="btn btn-ghost" id="btnLimpiar">Limpiar</button>
+      </div>
+      <div id="r-ruta"></div>
+    </section>
+
+    <section class="mode" id="p-emergencia">
+      <h2>Servicio de emergencias</h2>
+      <p class="hint">Haz clic donde ocurre la emergencia. Su región de Voronoi decide el hospital y A* traza la ruta.</p>
+      <div class="segmented segmented-sm" aria-label="Hospitales">
+        <button data-variante="todos" class="on">Todos <span id="nTodos"></span></button>
+        <button data-variante="urgencias">Con urgencias <span id="nUrg"></span></button>
+      </div>
+      <div class="toggles">
+        <label class="switch"><input type="checkbox" id="verRegiones" checked><span>Regiones de Voronoi</span></label>
+        <label class="switch"><input type="checkbox" id="verDesajustes"><span id="lblDesajustes">Hospital distinto por calle</span></label>
+        <label class="switch"><input type="checkbox" id="verPeor"><span>Punto peor atendido</span></label>
+      </div>
+      <button class="btn btn-secondary btn-block" id="btnIncremental"><svg class="i" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg>Construir el diagrama paso a paso</button>
+      <div id="r-emergencia"></div>
+    </section>
+  </div>
+
+  <footer class="panel-foot">
+    <div class="device">
+      <div class="device-head">
+        <span class="device-title"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>Botón de pánico ESP32</span>
+        <span class="status" id="estadoDisp"><i></i>Sin conexión</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary btn-sm" id="btnMover">Mover dispositivo</button>
+        <button class="btn btn-secondary btn-sm" id="btnSimular">Simular alerta</button>
+      </div>
+      <p class="meta mono" id="urlEsp"></p>
+      <ol class="log" id="alertas"></ol>
+    </div>
+    <label class="switch switch-sm"><input type="checkbox" id="verCalles"><span>Dibujar las calles del grafo (sin internet)</span></label>
+  </footer>
+</aside>
+
+<main class="stage">
+  <div id="map" aria-label="Mapa de San Salvador"></div>
+  <div class="legend" id="leyenda" hidden></div>
+  <div class="toast" id="alerta" role="alert" aria-live="assertive"></div>
+</main>
+
+<script>
+const COLOR_ALG = { "BFS": "#0e9384", "DFS": "#98a2b3", "UCS": "#dc6803", "IDDFS": "#7a5af8",
+                    "Bidireccional": "#099250", "Greedy": "#a15c07", "A*": "#1d4ed8" };
+const ICON_CRUZ = '<svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>';
+const ICON_DISP = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>';
+const ICON_ALERTA = '<svg class="i" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4M12 17h.01"/></svg>';
+const ICON_OK = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+const ICON_SIRENA = '<svg class="i" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1M2 12h1M12 2v1M12 12v6"/></svg>';
+const $ = (id) => document.getElementById(id);
+const fmt = new Intl.NumberFormat("es-MX");
+const km = (m) => m >= 1000 ? `${(m / 1000).toFixed(2)}<small>km</small>` : `${Math.round(m)}<small>m</small>`;
+const kmTexto = (m) => m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
+const ms = (x) => x >= 100 ? `${Math.round(x)} ms` : `${x.toFixed(1)} ms`;
+const tono = (k) => (k * 137.508) % 360;
+const relleno = (k) => `hsl(${tono(k)} 65% 55%)`;
+const borde = (k) => `hsl(${tono(k)} 45% 38%)`;
+const stat = (etiqueta, valor) => `<div class="stat"><span class="stat-label">${etiqueta}</span><span class="stat-value">${valor}</span></div>`;
+
+const map = L.map("map", { preferCanvas: true, zoomControl: false }).setView([13.6985, -89.2], 13);
+L.control.zoom({ position: "topright" }).addTo(map);
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+L.tileLayer(ESRI + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 19,
+  attribution: "Tiles &copy; Esri, HERE, Garmin &middot; Datos &copy; OpenStreetMap contributors" }).addTo(map);
+map.createPane("etiquetas").style.zIndex = 350;
+map.getPane("etiquetas").style.pointerEvents = "none";
+L.tileLayer(ESRI + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 16, maxZoom: 19,
+  pane: "etiquetas" }).addTo(map);
+
+const capa = {};
+for (const k of ["calles", "regiones", "desajustes", "peor", "hospitales", "explorados", "trabajo", "disp"]) capa[k] = L.layerGroup();
+for (const k of ["regiones", "hospitales", "explorados", "trabajo", "disp"]) capa[k].addTo(map);
+
+let E = null, modo = "ruta", variante = "todos", origen = null, destino = null, moviendo = false;
+let ultimoEvento = 0, animacion = null, temporizadorAlerta = null;
+
+async function api(ruta) {
+  const r = await fetch(ruta);
+  const datos = await r.json();
+  if (!r.ok) throw new Error(datos.error || r.statusText);
+  return datos;
+}
+
+function dibujarRegiones(poligonos, idx, resaltar) {
+  capa.regiones.clearLayers();
+  poligonos.forEach((p, j) => {
+    const k = idx[j], activa = k === resaltar;
+    L.polygon(p, { color: borde(k), weight: activa ? 2.5 : 1, opacity: activa ? 1 : .55,
+                   fillColor: relleno(k), fillOpacity: activa ? .28 : .13 })
+      .bindTooltip(E.hospitales[k].nombre, { sticky: true }).addTo(capa.regiones);
+  });
+}
+
+function dibujarHospitales(idx) {
+  capa.hospitales.clearLayers();
+  for (const k of idx) {
+    const h = E.hospitales[k], urg = h.emergencia === "yes";
+    L.marker(h.latlon, { icon: L.divIcon({ className: "", html: `<div class="mk-hosp ${urg ? "urg" : ""}">${ICON_CRUZ}</div>`,
+                                           iconSize: [18, 18] }) })
+      .bindTooltip(`<b>${h.nombre}</b><br>${h.tipo}${urg ? " · con urgencias" : ""}`).addTo(capa.hospitales);
+  }
+}
+
+function dibujarVariante() {
+  const v = E.variantes[variante];
+  dibujarRegiones(v.regiones, v.idx, null);
+  dibujarHospitales(v.idx);
+  capa.desajustes.clearLayers();
+  for (const [lat, lon] of v.desajustes) {
+    L.circleMarker([lat, lon], { radius: 1.8, stroke: false, fillColor: "#d92d20", fillOpacity: .6, interactive: false })
+      .addTo(capa.desajustes);
+  }
+  capa.peor.clearLayers();
+  L.circle(v.peor.latlon, { radius: v.peor.radio_m, color: "#d92d20", weight: 1.5, dashArray: "5 6", fill: false,
+                            interactive: false }).addTo(capa.peor);
+  L.circleMarker(v.peor.latlon, { radius: 5, color: "#fff", weight: 2, fillColor: "#d92d20", fillOpacity: 1 })
+    .bindTooltip(`Punto peor atendido: ${kmTexto(v.peor.radio_m)} en línea recta a ${E.hospitales[v.peor.hospital].nombre}`)
+    .addTo(capa.peor);
+  $("lblDesajustes").textContent = `Hospital distinto por calle · ${(100 - v.coincidencia_pct).toFixed(1)} % de los vértices`;
+  document.querySelectorAll("[data-variante]").forEach((b) => b.classList.toggle("on", b.dataset.variante === variante));
+  leyenda();
+}
+
+function mostrar(nombre, visible) { visible ? capa[nombre].addTo(map) : capa[nombre].remove(); leyenda(); }
+
+function limpiar() {
+  if (animacion) { clearInterval(animacion); animacion = null; }
+  capa.trabajo.clearLayers();
+  capa.explorados.clearLayers();
+}
+
+function leyenda() {
+  if (!E) return;
+  const filas = [];
+  if (modo === "emergencia") {
+    if ($("verRegiones").checked) filas.push(`<div><span class="sw" style="background:${relleno(3)};opacity:.5"></span>Región de un hospital</div>`);
+    filas.push(`<div><span class="mk-hosp" style="width:14px;height:14px">${ICON_CRUZ}</span>Hospital o centro de salud</div>`);
+    filas.push(`<div><span class="mk-hosp urg" style="width:14px;height:14px">${ICON_CRUZ}</span>Con urgencias</div>`);
+    filas.push(`<div><span class="ln" style="border-color:#d92d20"></span>Ruta al hospital de la región</div>`);
+    filas.push(`<div><span class="ln" style="border-color:#dc6803;border-top-style:dashed"></span>Hospital más cercano por calle</div>`);
+    filas.push(`<div><span class="ln" style="border-color:#475467;border-top:2px dotted #475467"></span>Tramo hasta la calle más cercana</div>`);
+    if ($("verDesajustes").checked) filas.push(`<div><span class="dot" style="background:#d92d20;margin:0 3px"></span>Su hospital por calle es otro</div>`);
+    if ($("verPeor").checked) filas.push(`<div><span class="dot" style="border:1.5px dashed #d92d20;background:none;width:12px;height:12px;margin:0 1px"></span>Punto peor atendido</div>`);
+  } else if (modo === "ruta") {
+    filas.push(`<div><span class="mk-pin" style="width:14px;height:14px;background:#1d4ed8;font-size:8px">A</span>Origen</div>`);
+    filas.push(`<div><span class="mk-pin" style="width:14px;height:14px;background:#101828;font-size:8px">B</span>Destino</div>`);
+    filas.push(`<div><span class="dot" style="background:${COLOR_ALG[$("alg").value]};opacity:.5;margin:0 3px"></span>Nodo explorado</div>`);
+    filas.push(`<div><span class="ln" style="border-color:#475467;border-top:2px dotted #475467"></span>Tramo hasta la calle más cercana</div>`);
+  } else {
+    return ($("leyenda").hidden = true);
+  }
+  $("leyenda").innerHTML = filas.join("");
+  $("leyenda").hidden = false;
+}
+
+function animarLinea(puntos, color, ancho, duracion) {
+  const casco = L.polyline([], { color: "#fff", weight: ancho + 4, opacity: .95, interactive: false }).addTo(capa.trabajo);
+  const linea = L.polyline([], { color, weight: ancho, lineCap: "round", lineJoin: "round" }).addTo(capa.trabajo);
+  const t0 = performance.now();
+  return new Promise((listo) => {
+    function paso(t) {
+      const k = Math.min(puntos.length, Math.ceil(puntos.length * (t - t0) / duracion));
+      casco.setLatLngs(puntos.slice(0, k));
+      linea.setLatLngs(puntos.slice(0, k));
+      k < puntos.length ? requestAnimationFrame(paso) : listo(linea);
+    }
+    requestAnimationFrame(paso);
+  });
+}
+
+function animarExplorados(puntos, color, duracion) {
+  const t0 = performance.now();
+  let i = 0;
+  return new Promise((listo) => {
+    function paso(t) {
+      const k = Math.min(puntos.length, Math.ceil(puntos.length * (t - t0) / duracion));
+      for (; i < k; i++) {
+        L.circleMarker(puntos[i], { radius: 2, stroke: false, fillColor: color, fillOpacity: .35, interactive: false })
+          .addTo(capa.explorados);
+      }
+      i < puntos.length ? requestAnimationFrame(paso) : listo();
+    }
+    requestAnimationFrame(paso);
+  });
+}
+
+function acceso(desde, hasta) {
+  L.polyline([desde, hasta], { color: "#475467", weight: 2, dashArray: "2 6", interactive: false }).addTo(capa.trabajo);
+}
+
+function pin(latlon, letra, color, texto) {
+  return L.marker(latlon, { icon: L.divIcon({ className: "", html: `<div class="mk-pin" style="background:${color}">${letra}</div>`,
+                                              iconSize: [22, 22] }), zIndexOffset: 500 })
+    .bindTooltip(texto).addTo(capa.trabajo);
+}
+
+async function modoVertice(latlng) {
+  limpiar();
+  const r = await api(`/api/vertice?lat=${latlng.lat}&lon=${latlng.lng}`);
+  L.polyline([[latlng.lat, latlng.lng], r.latlon], { color: "#475467", weight: 1.5, dashArray: "4 4" }).addTo(capa.trabajo);
+  L.circleMarker([latlng.lat, latlng.lng], { radius: 5, color: "#fff", weight: 2, fillColor: "#475467", fillOpacity: 1 })
+    .bindTooltip("Coordenada").addTo(capa.trabajo);
+  pin(r.latlon, "V", "#1d4ed8", `Vértice ${r.vertice}`);
+  const veces = Math.round(r.exhaustiva_ms * 1000 / r.kd_us);
+  $("r-vertice").innerHTML = `<div class="result">
+    <div class="eyebrow">Vértice ${r.vertice}</div>
+    <div class="stats">${stat("Distancia", km(r.distancia_m))}${stat("Árbol KD", `${r.kd_us.toFixed(1)}<small>µs</small>`)}${stat("Exhaustiva", `${r.exhaustiva_ms.toFixed(2)}<small>ms</small>`)}</div>
+    <p class="compare">El árbol revisó ${r.visitados} nodos y la búsqueda exhaustiva ${fmt.format(r.total_vertices)} vértices: ${fmt.format(veces)} veces más rápido.</p></div>`;
+}
+
+async function modoRuta(latlng) {
+  if (!origen || destino) {
+    limpiar();
+    origen = [latlng.lat, latlng.lng];
+    destino = null;
+    pin(origen, "A", "#1d4ed8", "Origen");
+    $("btnCarrera").disabled = true;
+    $("hintRuta").textContent = "Ahora haz clic en el destino.";
+    $("r-ruta").innerHTML = "";
+    return;
+  }
+  destino = [latlng.lat, latlng.lng];
+  pin(destino, "B", "#101828", "Destino");
+  $("btnCarrera").disabled = false;
+  $("hintRuta").textContent = "Un clic más empieza una ruta nueva.";
+  await trazarRuta();
+}
+
+async function trazarRuta() {
+  const alg = $("alg").value, explorar = $("verExplorados").checked;
+  $("r-ruta").innerHTML = `<div class="result empty">Buscando con ${alg}…</div>`;
+  const r = await api(`/api/ruta?olat=${origen[0]}&olon=${origen[1]}&dlat=${destino[0]}&dlon=${destino[1]}` +
+                      `&alg=${encodeURIComponent(alg)}&peso=${$("peso").value}&explorados=${explorar ? 1 : 0}`);
+  capa.explorados.clearLayers();
+  if (!r.termino) {
+    $("r-ruta").innerHTML = `<div class="result"><div class="callout callout-warn">${ICON_ALERTA}<div>${alg} no terminó dentro del límite de tiempo.</div></div></div>`;
+    return;
+  }
+  if (explorar) await animarExplorados(r.explorados, COLOR_ALG[alg], 1500);
+  await animarLinea(r.ruta, COLOR_ALG[alg], 5, 900);
+  acceso(origen, r.ruta[0]);
+  acceso(r.ruta[r.ruta.length - 1], destino);
+  $("r-ruta").innerHTML = `<div class="result">
+    <div class="eyebrow">${alg}</div>
+    <div class="stats">${stat("Distancia", km(r.metros))}${stat("Viaje", `${r.minutos.toFixed(1)}<small>min</small>`)}${stat("Búsqueda", ms(r.busqueda_ms).replace(" ms", "<small>ms</small>"))}</div>
+    <p class="compare">${fmt.format(r.expandidos)} nodos expandidos · ${r.aristas} aristas en la ruta</p></div>`;
+}
+
+async function carrera() {
+  limpiar();
+  pin(origen, "A", "#1d4ed8", "Origen");
+  pin(destino, "B", "#101828", "Destino");
+  $("r-ruta").innerHTML = `<div class="result empty">Corriendo los 7 algoritmos…</div>`;
+  const { resultados } = await api(`/api/carrera?olat=${origen[0]}&olon=${origen[1]}` +
+                                   `&dlat=${destino[0]}&dlon=${destino[1]}&peso=${$("peso").value}`);
+  const tiempo = $("peso").value === "tiempo";
+  const costo = (r) => tiempo ? r.minutos : r.metros;
+  const terminados = resultados.filter((r) => r.termino);
+  const mejor = Math.min(...terminados.map(costo));
+  for (const r of terminados.filter((r) => r.algoritmo !== "A*")) {
+    L.polyline(r.ruta, { color: COLOR_ALG[r.algoritmo], weight: 2, opacity: .55 }).bindTooltip(r.algoritmo).addTo(capa.trabajo);
+  }
+  const aEstrella = terminados.find((r) => r.algoritmo === "A*");
+  if (aEstrella) {
+    await animarLinea(aEstrella.ruta, COLOR_ALG["A*"], 5, 700);
+    acceso(origen, aEstrella.ruta[0]);
+    acceso(aEstrella.ruta[aEstrella.ruta.length - 1], destino);
+  }
+  const filas = [...resultados].sort((a, b) => (b.termino - a.termino) || (costo(a) - costo(b)) || (a.busqueda_ms - b.busqueda_ms))
+    .map((r) => {
+      if (!r.termino) return `<tr><td><span class="dot" style="background:${COLOR_ALG[r.algoritmo]}"></span>${r.algoritmo}</td><td colspan="4"><span class="badge badge-bad">no terminó</span></td></tr>`;
+      const extra = (costo(r) - mejor) / mejor;
+      const badge = extra < 1e-9 ? `<span class="badge badge-ok">óptima</span>`
+        : `<span class="badge ${extra > 1 ? "badge-bad" : "badge-warn"}">+${fmt.format(Math.round(100 * extra))} %</span>`;
+      return `<tr class="${r.algoritmo === "A*" ? "best" : ""}"><td><span class="dot" style="background:${COLOR_ALG[r.algoritmo]}"></span>${r.algoritmo}</td>
+        <td>${ms(r.busqueda_ms)}</td><td>${fmt.format(r.expandidos)}</td><td>${kmTexto(r.metros)}</td><td>${badge}</td></tr>`;
+    }).join("");
+  $("r-ruta").innerHTML = `<div class="result"><div class="eyebrow">Misma pareja, 7 algoritmos</div>
+    <table><tr><th>Algoritmo</th><th>Tiempo</th><th>Nodos</th><th>Ruta</th><th>vs. óptima</th></tr>${filas}</table></div>`;
+}
+
+async function modoEmergencia(latlng, desdeDispositivo) {
+  limpiar();
+  const r = desdeDispositivo || await api(`/api/emergencia?lat=${latlng.lat}&lon=${latlng.lng}&variante=${variante}`);
+  const v = E.variantes[variante];
+  dibujarRegiones(v.regiones, v.idx, r.hospital);
+  if (!r.coincide) {
+    L.polyline(r.ruta_calle, { color: "#dc6803", weight: 3.5, dashArray: "7 7" })
+      .bindTooltip(`Más cercano por calle: ${r.nombre_calle}`).addTo(capa.trabajo);
+  }
+  L.circleMarker(r.ubicacion, { radius: 7, color: "#fff", weight: 2.5, fillColor: "#d92d20", fillOpacity: 1 })
+    .bindTooltip("Emergencia").addTo(capa.trabajo);
+  await animarLinea(r.ruta, "#d92d20", 5, 1100);
+  acceso(r.ubicacion, r.ruta[0]);
+  acceso(r.ruta[r.ruta.length - 1], E.hospitales[r.hospital].latlon);
+  if (!r.coincide) acceso(r.ruta_calle[r.ruta_calle.length - 1], E.hospitales[r.hospital_calle].latlon);
+  const aviso = r.coincide
+    ? `<div class="callout callout-ok">${ICON_OK}<div>También es el hospital más cercano por calle.</div></div>`
+    : `<div class="callout callout-warn">${ICON_ALERTA}<div>Por calle conviene <b>${r.nombre_calle}</b>: ${kmTexto(r.metros_calle)}, ${kmTexto(r.metros - r.metros_calle)} menos (línea punteada).</div></div>`;
+  $("r-emergencia").innerHTML = `<div class="result">
+    <div class="eyebrow">Hospital de la región</div><div class="title">${r.nombre}</div>
+    <div class="stats">${stat("Distancia", km(r.metros))}${stat("Viaje", `${Math.ceil(r.minutos)}<small>min</small>`)}${stat("Búsqueda A*", ms(r.busqueda_ms).replace(" ms", "<small>ms</small>"))}</div>
+    ${aviso}</div>`;
+}
+
+function animarIncremental() {
+  limpiar();
+  const v = E.variantes[variante];
+  let paso = 0;
+  animacion = setInterval(() => {
+    const idx = v.idx.slice(0, paso + 1);
+    dibujarRegiones(v.pasos[paso], idx, idx[paso]);
+    dibujarHospitales(idx);
+    $("r-emergencia").innerHTML = `<div class="result"><div class="eyebrow">Método incremental · paso ${paso + 1} de ${v.idx.length}</div>
+      <div>${E.hospitales[idx[paso]].nombre}</div><div class="progress"><i style="width:${100 * (paso + 1) / v.idx.length}%"></i></div></div>`;
+    if (++paso === v.pasos.length) { clearInterval(animacion); animacion = null; dibujarVariante(); }
+  }, 450);
+}
+
+function dibujarDispositivo(lat, lon) {
+  capa.disp.clearLayers();
+  L.marker([lat, lon], { icon: L.divIcon({ className: "", html: `<div class="mk-disp">${ICON_DISP}</div>`, iconSize: [28, 28] }),
+                         draggable: true, zIndexOffset: 1000 })
+    .bindTooltip("Botón de pánico (arrástralo)")
+    .on("dragend", (e) => moverDispositivo(e.target.getLatLng()))
+    .addTo(capa.disp);
+}
+
+async function moverDispositivo(latlng) {
+  await api(`/api/dispositivo?lat=${latlng.lat}&lon=${latlng.lng}`);
+  dibujarDispositivo(latlng.lat, latlng.lng);
+}
+
+function avisar(e) {
+  const simulada = e.fuente === "web";
+  $("alerta").innerHTML = `${ICON_SIRENA}<div><strong>${simulada ? "Alerta simulada" : "Alerta del botón de pánico"}</strong>
+    <span>${e.nombre} · ${kmTexto(e.metros)} · ${Math.ceil(e.minutos)} min</span></div>`;
+  $("alerta").classList.add("show");
+  clearTimeout(temporizadorAlerta);
+  temporizadorAlerta = setTimeout(() => $("alerta").classList.remove("show"), 8000);
+  $("alertas").insertAdjacentHTML("afterbegin", `<li><time>${e.hora.slice(0, 5)}</time>${e.nombre} · ${kmTexto(e.metros)}</li>`);
+}
+
+async function revisarEventos() {
+  try {
+    const { eventos, dispositivo } = await api(`/api/eventos?desde=${ultimoEvento}`);
+    const s = $("estadoDisp");
+    s.className = "status" + (dispositivo.hace_s === null ? "" : dispositivo.hace_s < 30 ? " on" : " late");
+    const t = dispositivo.hace_s;
+    s.innerHTML = `<i></i>${t === null ? "Sin conexión" : t < 30 ? "Conectado"
+      : t < 3600 ? `Visto hace ${Math.max(1, Math.round(t / 60))} min` : `Visto hace ${Math.round(t / 3600)} h`}`;
+    for (const e of eventos) {
+      ultimoEvento = e.id;
+      avisar(e);
+      if (e.variante !== variante) { variante = e.variante; dibujarVariante(); }
+      cambiarModo("emergencia");
+      map.flyTo(e.ubicacion, 15, { duration: 1.2 });
+      await modoEmergencia(null, e);
+    }
+  } catch (err) {}
+}
+
+function cambiarModo(m) {
+  modo = m;
+  document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
+  document.querySelectorAll(".mode").forEach((p) => { p.hidden = p.id !== "p-" + m; });
+  for (const [nombre, casilla] of [["regiones", "verRegiones"], ["desajustes", "verDesajustes"], ["peor", "verPeor"]]) {
+    m === "emergencia" && $(casilla).checked ? capa[nombre].addTo(map) : capa[nombre].remove();
+  }
+  leyenda();
+}
+
+map.on("click", async (e) => {
+  try {
+    if (moviendo) {
+      moviendo = false;
+      $("btnMover").textContent = "Mover dispositivo";
+      return moverDispositivo(e.latlng);
+    }
+    if (modo === "vertice") await modoVertice(e.latlng);
+    if (modo === "ruta") await modoRuta(e.latlng);
+    if (modo === "emergencia") await modoEmergencia(e.latlng);
+  } catch (err) { alert(err.message); }
+});
+
+document.querySelectorAll("[data-modo]").forEach((b) => b.onclick = () => { limpiar(); cambiarModo(b.dataset.modo); });
+document.querySelectorAll("[data-variante]").forEach((b) => b.onclick = () => { variante = b.dataset.variante; limpiar(); dibujarVariante(); });
+$("verRegiones").onchange = (e) => mostrar("regiones", e.target.checked);
+$("verDesajustes").onchange = (e) => mostrar("desajustes", e.target.checked);
+$("verPeor").onchange = (e) => mostrar("peor", e.target.checked);
+$("btnIncremental").onclick = animarIncremental;
+$("btnCarrera").onclick = () => carrera().catch((err) => alert(err.message));
+$("btnLimpiar").onclick = () => {
+  limpiar(); origen = destino = null; $("r-ruta").innerHTML = ""; $("btnCarrera").disabled = true;
+  $("hintRuta").textContent = "Haz clic en el origen y después en el destino.";
+};
+$("alg").onchange = $("peso").onchange = () => { leyenda(); if (origen && destino) trazarRuta().catch((err) => alert(err.message)); };
+$("btnMover").onclick = () => { moviendo = true; $("btnMover").textContent = "Haz clic en el mapa…"; };
+$("btnSimular").onclick = () => fetch(`/api/panico?origen=web&variante=${variante}`);
+$("verCalles").onchange = async (e) => {
+  if (e.target.checked && capa.calles.getLayers().length === 0) {
+    const { segmentos } = await api("/api/calles");
+    L.polyline(segmentos, { color: "#667085", weight: 1, opacity: .7, interactive: false }).addTo(capa.calles);
+  }
+  e.target.checked ? capa.calles.addTo(map) : capa.calles.remove();
+};
+
+(async function iniciar() {
+  E = await api("/api/estado");
+  const [anio, mes, dia] = E.mapa.fecha.split("-");
+  $("info").textContent = `${fmt.format(E.mapa.vertices)} vértices · ${fmt.format(E.mapa.aristas)} aristas · OSM ${dia}/${mes}/${anio}`;
+  $("alg").innerHTML = E.algoritmos.map((a) => `<option ${a === E.por_defecto ? "selected" : ""}>${a}</option>`).join("");
+  $("nTodos").textContent = E.variantes.todos.idx.length;
+  $("nUrg").textContent = E.variantes.urgencias.idx.length;
+  $("urlEsp").textContent = E.url_esp32;
+  L.polygon(E.mapa.casco, { color: "#475467", weight: 1, fill: false, dashArray: "2 5", interactive: false }).addTo(map);
+  map.fitBounds(L.polygon(E.mapa.casco).getBounds(), { padding: [20, 20] });
+  dibujarVariante();
+  dibujarDispositivo(E.dispositivo.lat, E.dispositivo.lon);
+  ultimoEvento = E.ultimo_evento;
+  cambiarModo("ruta");
+  setInterval(revisarEventos, 1000);
+})().catch((err) => { $("info").textContent = "Error al cargar: " + err.message; });
+</script>
+</body>
+</html>
