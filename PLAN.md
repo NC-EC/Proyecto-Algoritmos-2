@@ -9,7 +9,7 @@ Este archivo lista lo que falta por fase para repartirnos el trabajo. Pongan su 
 |---|---|---|---|
 | 0. Entorno y mapa | ✅ Terminada | Base de todo | Nestor |
 | 1. Árbol KD (Componente 1) | ✅ Terminada | 25 pts | Nestor |
-| 2. Planeador de rutas (Componente 2) | ⏳ Pendiente | 25 pts | |
+| 2. Planeador de rutas (Componente 2) | ✅ Terminada | 25 pts | Paul |
 | 3. Servicio de emergencias (Componente 3) | ⏳ Pendiente | 25 pts | |
 | 4. Integración (`app.py`) | ⏳ Pendiente | 10 pts + hasta 5 extra en el examen | |
 | 5. Reporte, video y póster | 🟡 Reporte iniciado | 15 pts | |
@@ -41,22 +41,22 @@ Para trabajar: instalar el entorno (`LIBRERIAS.md`) y correr `python mapa.py` un
 
 **Objetivo:** comparar 7 algoritmos y elegir el algoritmo por defecto del planeador con datos.
 
-- [ ] Formulación como problema de búsqueda: estados, estado inicial, acciones, modelo de transición, prueba del objetivo y costo (para el reporte).
-- [ ] `busquedas.py`: clase `MapSearchProblem` (subclase de `SearchProblem` de SimpleAI) con `actions`, `result`, `is_goal`, `cost` y `heuristic`.
-  - [ ] Heurística: distancia en línea recta con haversine (no sobreestima, así A* es óptimo). Validarla contra `ox.distance.great_circle`.
-  - [ ] Límite de 60 s por ejecución; "no terminó" es un resultado válido.
-  - [ ] Contador de nodos expandidos.
-- [ ] Los 7 algoritmos: BFS, DFS, UCS, IDDFS, primero el mejor (greedy) y A* con SimpleAI; **bidireccional** con implementación propia (SimpleAI no la trae), usando `adj` y `adj_inv`.
-- [ ] `tests/test_busquedas.py`: heurística contra `great_circle`, UCS y A* dan el mismo costo, bidireccional en un grafo pequeño.
-- [ ] `componente2_rutas.py`:
-  - [ ] 5 parejas ≤ 1 km, 5 entre 1 y 5 km y 5 > 5 km (semilla fija) → `resultados/parejas.csv`.
-  - [ ] Los 7 algoritmos en cada pareja: tiempo, costo (m), aristas, tiempo de viaje, nodos expandidos, terminó sí/no, costo / costo óptimo → `resultados/rutas_minimo.csv`.
-  - [ ] Banco extenso: 20 parejas por categoría → `resultados/rutas_extenso.csv`.
-  - [ ] Generalización: repetir con costo = tiempo de viaje → `resultados/rutas_travel_time.csv`.
-  - [ ] Figuras: tiempo por algoritmo y categoría (escala log), costo contra el óptimo, mapa con las 7 rutas de una pareja.
-- [ ] Elegir el **algoritmo por defecto** con tiempo y calidad (completitud, optimalidad, tiempo, espacio).
+- [x] Formulación como problema de búsqueda: estados, estado inicial, acciones, modelo de transición, prueba del objetivo y costo (para el reporte).
+- [x] `busquedas.py`: clase `MapSearchProblem` (subclase de `SearchProblem` de SimpleAI) con `actions`, `result`, `is_goal`, `cost` y `heuristic`.
+  - [x] Heurística: distancia en línea recta con haversine (no sobreestima, así A* es óptimo). Validarla contra `ox.distance.great_circle`.
+  - [x] Límite de 60 s por ejecución; "no terminó" es un resultado válido.
+  - [x] Contador de nodos expandidos.
+- [x] Los 7 algoritmos: BFS, DFS, UCS, IDDFS, primero el mejor (greedy) y A* con SimpleAI; **bidireccional** con implementación propia (SimpleAI no la trae), usando `adj` y `adj_inv`.
+- [x] `tests/test_busquedas.py`: heurística contra `great_circle`, UCS y A* dan el mismo costo, bidireccional en un grafo pequeño.
+- [x] `componente2_rutas.py`:
+  - [x] 5 parejas ≤ 1 km, 5 entre 1 y 5 km y 5 > 5 km (semilla fija) → `resultados/parejas.csv`.
+  - [x] Los 7 algoritmos en cada pareja: tiempo, costo (m), aristas, tiempo de viaje, nodos expandidos, terminó sí/no, costo / costo óptimo → `resultados/rutas_minimo.csv`.
+  - [x] Banco extenso: 20 parejas por categoría → `resultados/rutas_extenso.csv`.
+  - [x] Generalización: repetir con costo = tiempo de viaje → `resultados/rutas_travel_time.csv`.
+  - [x] Figuras: tiempo por algoritmo y categoría (escala log), costo contra el óptimo, mapa con las 7 rutas de una pareja.
+- [x] Elegir el **algoritmo por defecto** con tiempo y calidad (completitud, optimalidad, tiempo, espacio).
 
-| Responsable | |
+| Responsable | Paul |
 |---|---|
 
 ## Fase 3. Servicio de emergencias
