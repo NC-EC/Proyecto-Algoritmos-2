@@ -18,7 +18,7 @@ from geopy.distance import distance
 
 import config
 from mapa import load_map, build_adjacency
-from busquedas import ALGORITHMS, MapSearchProblem, get_coords, path_stats, run
+from busquedas import ALGORITHMS, MapSearchProblem, get_coords, max_speed, path_stats, run
 
 #------------------------------------------------------------------------------------------------------------------
 #   Parameters
@@ -33,6 +33,8 @@ TOL = 1e-9
 PAIRS_CSV = config.RESULTADOS_DIR / "parejas.csv"
 MIN_CSV = config.RESULTADOS_DIR / "rutas_minimo.csv"
 EXT_CSV = config.RESULTADOS_DIR / "rutas_extenso.csv"
+TT_CSV = config.RESULTADOS_DIR / "rutas_travel_time.csv"
+WEIGHTS_CSV = config.RESULTADOS_DIR / "rutas_pesos.csv"
 
 #------------------------------------------------------------------------------------------------------------------
 #   Auxiliar functions
@@ -169,6 +171,32 @@ def min_bank(data):
 def full_bank(data):
     run_bank(read_csv(PAIRS_CSV), data, EXT_CSV, "Banco extenso")
 
+
+def travel_time_bank(data):
+    adj = data[1]
+    run_bank(read_csv(PAIRS_CSV), data, TT_CSV, "Tiempo de viaje", weight="travel_time", vmax=max_speed(adj))
+    compare_weights()
+
+
+def compare_weights():
+    # Ruta más corta (metros) contra ruta más rápida (segundos), las dos de UCS
+    short = {r["pareja"]: r for r in read_csv(EXT_CSV) if r["algoritmo"] == "UCS" and r["termino"] == "sí"}
+    fast = {r["pareja"]: r for r in read_csv(TT_CSV) if r["algoritmo"] == "UCS" and r["termino"] == "sí"}
+    rows = []
+    for k in short:
+        if k not in fast:
+            continue
+        a, b = short[k], fast[k]
+        different = (abs(float(a["costo_m"]) - float(b["costo_m"])) > 1e-6
+                     or abs(float(a["tiempo_viaje_s"]) - float(b["tiempo_viaje_s"])) > 1e-6)
+        rows.append({"pareja": k, "categoria": a["categoria"],
+                     "metros_ruta_corta": a["costo_m"], "segundos_ruta_corta": a["tiempo_viaje_s"],
+                     "metros_ruta_rapida": b["costo_m"], "segundos_ruta_rapida": b["tiempo_viaje_s"],
+                     "ruta_distinta": "sí" if different else "no"})
+    write_csv(WEIGHTS_CSV, rows)
+    n = sum(r["ruta_distinta"] == "sí" for r in rows)
+    print(f"La ruta más rápida es distinta de la más corta en {n} de {len(rows)} parejas")
+
 #------------------------------------------------------------------------------------------------------------------
 #   Program
 #------------------------------------------------------------------------------------------------------------------
@@ -176,6 +204,7 @@ STEPS = {
     "parejas": make_pairs,
     "minimo": min_bank,
     "extenso": full_bank,
+    "travel_time": travel_time_bank,
 }
 
 if __name__ == "__main__":
