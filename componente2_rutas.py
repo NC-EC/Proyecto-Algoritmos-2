@@ -9,14 +9,16 @@
 #   Imports
 #------------------------------------------------------------------------------------------------------------------
 import csv
+import gc
 import random
+import statistics
 import sys
 
 from geopy.distance import distance
 
 import config
 from mapa import load_map, build_adjacency
-from busquedas import get_coords
+from busquedas import ALGORITHMS, MapSearchProblem, get_coords, path_stats, run
 
 #------------------------------------------------------------------------------------------------------------------
 #   Parameters
@@ -25,7 +27,11 @@ CATEGORIES = ["corta", "media", "larga"]
 N_PER_CAT = 20          # Parejas por categoría en el banco extenso
 N_MIN = 5               # Las primeras de cada categoría forman el banco mínimo
 
+REPS = 3                # Repeticiones del tiempo si la corrida termina
+TOL = 1e-9
+
 PAIRS_CSV = config.RESULTADOS_DIR / "parejas.csv"
+MIN_CSV = config.RESULTADOS_DIR / "rutas_minimo.csv"
 
 #------------------------------------------------------------------------------------------------------------------
 #   Auxiliar functions
@@ -92,10 +98,78 @@ def make_pairs(data):
     print(f"Parejas guardadas: {len(rows)} en {PAIRS_CSV.name}")
 
 #------------------------------------------------------------------------------------------------------------------
+#   Banks
+#------------------------------------------------------------------------------------------------------------------
+def measure(name, problem):
+    # Mediana de 3 corridas; si no termina no se repite
+    gc.collect()
+    first = run(name, problem)
+    times = [first["time"]]
+    if first["done"]:
+        for _ in range(REPS - 1):
+            gc.collect()
+            times.append(run(name, problem)["time"])
+    return first, statistics.median(times)
+
+
+def valid_path(adj, path, s, g):
+    if not path or path[0] != s or path[-1] != g:
+        return False
+    return all(any(w == v for w, _, _ in adj[u]) for u, v in zip(path, path[1:]))
+
+
+def solve_pair(pair, data, weight, vmax, label):
+    G, adj, adj_inv, coords = data
+    s, g = int(pair["origen"]), int(pair["destino"])
+    cost_col = "costo_m" if weight == "length" else "tiempo_viaje_s"
+    rows = []
+    for name in ALGORITHMS:
+        print(f"{label}, {name}", flush=True)
+        problem = MapSearchProblem(s, g, adj, coords, adj_inv=adj_inv, weight=weight, vmax=vmax)
+        r, t = measure(name, problem)
+        row = {"pareja": pair["pareja"], "categoria": pair["categoria"],
+               "distancia_recta_m": pair["distancia_recta_m"], "algoritmo": name,
+               "termino": "sí" if r["done"] else "no", "tiempo_s": round(t, 6),
+               "costo_m": "", "aristas": "", "tiempo_viaje_s": "", "expandidos": r["expanded"],
+               "costo_relativo": ""}
+        if r["done"]:
+            if not valid_path(adj, r["path"], s, g):
+                sys.exit(f"Ruta no válida: pareja {pair['pareja']}, {name}")
+            row["costo_m"], row["tiempo_viaje_s"], row["aristas"] = path_stats(adj, r["path"])
+        rows.append(row)
+
+    # Costo relativo contra UCS con el mismo peso
+    done = {row["algoritmo"]: row for row in rows if row["termino"] == "sí"}
+    if "UCS" in done:
+        best = done["UCS"][cost_col]
+        for row in done.values():
+            row["costo_relativo"] = row[cost_col] / best
+            if row["costo_relativo"] < 1 - TOL:
+                sys.exit(f"{row['algoritmo']} es mejor que UCS en la pareja {pair['pareja']}")
+        if "A*" in done and abs(done["A*"]["costo_relativo"] - 1) > TOL:
+            sys.exit(f"UCS y A* dan costos distintos en la pareja {pair['pareja']}")
+    return rows
+
+
+def run_bank(pairs, data, path, title, weight="length", vmax=None):
+    rows = []
+    for i, pair in enumerate(pairs, 1):
+        rows += solve_pair(pair, data, weight, vmax, f"{title}: pareja {i}/{len(pairs)}")
+    write_csv(path, rows)
+    failed = sum(row["termino"] == "no" for row in rows)
+    print(f"{title}: {len(rows)} filas en {path.name}, {failed} sin terminar")
+
+
+def min_bank(data):
+    pairs = [p for p in read_csv(PAIRS_CSV) if p["banco"] == "minimo"]
+    run_bank(pairs, data, MIN_CSV, "Banco mínimo")
+
+#------------------------------------------------------------------------------------------------------------------
 #   Program
 #------------------------------------------------------------------------------------------------------------------
 STEPS = {
     "parejas": make_pairs,
+    "minimo": min_bank,
 }
 
 if __name__ == "__main__":
