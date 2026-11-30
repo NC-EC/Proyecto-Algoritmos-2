@@ -14,6 +14,10 @@ import random
 import statistics
 import sys
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import osmnx as ox
 from geopy.distance import distance
 
 import config
@@ -36,6 +40,15 @@ EXT_CSV = config.RESULTADOS_DIR / "rutas_extenso.csv"
 TT_CSV = config.RESULTADOS_DIR / "rutas_travel_time.csv"
 WEIGHTS_CSV = config.RESULTADOS_DIR / "rutas_pesos.csv"
 SUMMARY_CSV = config.RESULTADOS_DIR / "rutas_resumen.csv"
+
+TIMES_PNG = config.FIGURAS_DIR / "rutas_tiempos.png"
+RATIO_PNG = config.FIGURAS_DIR / "rutas_costo_relativo.png"
+ROUTES_PNG = config.FIGURAS_DIR / "rutas_mapa.png"
+
+CAT_LABELS = {"corta": "Corta (100 m a 1 km)", "media": "Media (1 a 5 km)", "larga": "Larga (más de 5 km)"}
+CAT_COLORS = {"corta": "#257de0", "media": "#f47230", "larga": "#00b894"}
+ROUTE_COLORS = {"BFS": "#257de0", "DFS": "#f47230", "UCS": "#00b894", "IDDFS": "#f2a600",
+                "Bidireccional": "#ee7fac", "Greedy": "#008a17", "A*": "#6a4ce2"}
 
 #------------------------------------------------------------------------------------------------------------------
 #   Auxiliar functions
@@ -248,6 +261,112 @@ def summarize(data=None):
         print(f'AVISO: poner ALGORITMO_DEFECTO = "{best}" en config.py')
 
 #------------------------------------------------------------------------------------------------------------------
+#   Figures
+#------------------------------------------------------------------------------------------------------------------
+def grouped_boxes(rows, column, title, ylabel):
+    # Una caja por algoritmo y categoría, en escala logarítmica
+    fig, ax = plt.subplots(figsize=(12, 6))
+    names = list(ALGORITHMS)
+    for j, cat in enumerate(CATEGORIES):
+        values = [[float(r[column]) for r in rows
+                   if r["algoritmo"] == name and r["categoria"] == cat and r[column] != ""] for name in names]
+        boxes = ax.boxplot(values, positions=[i + 0.26 * (j - 1) for i in range(len(names))], widths=0.22,
+                           patch_artist=True, manage_ticks=False,
+                           medianprops={"color": "black", "linewidth": 1.5},
+                           flierprops={"marker": "o", "markersize": 3, "markeredgecolor": CAT_COLORS[cat]})
+        for box in boxes["boxes"]:
+            box.set_facecolor(CAT_COLORS[cat])
+        boxes["boxes"][0].set_label(CAT_LABELS[cat])
+
+    ax.set_yscale("log")
+    ax.set_xticks(range(len(names)), names)
+    for i in range(len(names) - 1):
+        ax.axvline(i + 0.5, color="#e7e7e7", linewidth=0.8, zorder=0)
+    ax.yaxis.grid(True, color="#e7e7e7", linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.set_title(title)
+    ax.set_xlabel("Algoritmo")
+    ax.set_ylabel(ylabel)
+    return fig, ax
+
+
+def save_figure(fig, path):
+    fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print(f"Figura guardada: {path.name}")
+
+
+def plot_times(rows):
+    fig, ax = grouped_boxes(rows, "tiempo_s", "Tiempo por algoritmo y categoría (banco extenso, 20 parejas por caja)",
+                            "Tiempo (s), escala logarítmica")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.legend(title="Distancia en línea recta", loc="upper left")
+    save_figure(fig, TIMES_PNG)
+
+
+def plot_ratios(rows):
+    fig, ax = grouped_boxes(rows, "costo_relativo",
+                            "Longitud de la ruta contra la óptima (banco extenso, 20 parejas por caja)",
+                            "Costo relativo (metros / metros de UCS), escala logarítmica")
+    ticks = [1, 1.5, 2, 3, 5, 10, 20, 50, 100, 200]
+    ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_ylim(0.9, 250)
+    ax.axhline(1, color="#666666", linestyle="--", linewidth=1, zorder=0, label="Ruta óptima (1)")
+    ax.legend(title="Distancia en línea recta", loc="upper right")
+    save_figure(fig, RATIO_PNG)
+
+
+def plot_routes(data):
+    # Primera pareja larga del banco mínimo; las de abajo van más gruesas y dos van punteadas
+    G, adj, adj_inv, coords = data
+    pair = next(p for p in read_csv(PAIRS_CSV) if p["banco"] == "minimo" and p["categoria"] == "larga")
+    s, g = int(pair["origen"]), int(pair["destino"])
+    order = ["DFS", "IDDFS", "Greedy", "BFS", "Bidireccional", "UCS", "A*"]
+    widths = [1.5, 8, 3.5, 5.5, 5.5, 2.8, 2.8]
+    dashed = ["Bidireccional", "A*"]
+
+    routes, labels = [], {}
+    for name in order:
+        r = run(name, MapSearchProblem(s, g, adj, coords, adj_inv=adj_inv))
+        if not r["done"]:
+            print(f"{name} no terminó, no se dibuja")
+            continue
+        routes.append(name)
+        meters = path_stats(adj, r["path"])[0]
+        labels[name] = (r["path"], f"{name}: {meters / 1000:.1f} km")
+
+    fig, ax = ox.plot_graph(G, show=False, close=False, bgcolor="white", node_size=0,
+                            edge_color="#c2c2c2", edge_linewidth=0.3, figsize=(12, 12))
+    for name, width in zip(order, widths):
+        if name not in routes:
+            continue
+        ox.plot_graph_route(G, labels[name][0], ax=ax, route_color=ROUTE_COLORS[name], route_linewidth=width,
+                            route_alpha=1, orig_dest_size=0, show=False, close=False)
+        if name in dashed:
+            ax.lines[-1].set_linestyle((0, (2.5, 2)))
+
+    handles = [plt.Line2D([], [], color=ROUTE_COLORS[name], linewidth=4,
+                          linestyle=(0, (2, 1)) if name in dashed else "-", label=labels[name][1])
+               for name in ALGORITHMS if name in routes]
+    for node, marker, text in ((s, "o", "Origen"), (g, "*", "Destino")):
+        lat, lon = coords[node]
+        handles.append(ax.plot(lon, lat, marker, color="black", markersize=14, markeredgecolor="white",
+                               linestyle="", zorder=20, label=text)[0])
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=11)
+    ax.set_title(f"Rutas de los 7 algoritmos, pareja {pair['pareja']} "
+                 f"({float(pair['distancia_recta_m']) / 1000:.1f} km en línea recta)\n"
+                 "© colaboradores de OpenStreetMap", fontsize=12)
+    save_figure(fig, ROUTES_PNG)
+
+
+def make_figures(data):
+    rows = read_csv(EXT_CSV)
+    plot_times(rows)
+    plot_ratios(rows)
+    plot_routes(data)
+
+#------------------------------------------------------------------------------------------------------------------
 #   Program
 #------------------------------------------------------------------------------------------------------------------
 STEPS = {
@@ -256,6 +375,7 @@ STEPS = {
     "extenso": full_bank,
     "travel_time": travel_time_bank,
     "resumen": summarize,
+    "figuras": make_figures,
 }
 
 if __name__ == "__main__":
