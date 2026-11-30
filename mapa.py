@@ -8,6 +8,7 @@
 #------------------------------------------------------------------------------------------------------------------
 import json
 import platform
+import subprocess
 import sys
 from datetime import datetime
 from importlib.metadata import version
@@ -26,8 +27,8 @@ import config
 #------------------------------------------------------------------------------------------------------------------
 def _cpu_name():
     """
-        This function returns the processor name. On Windows it is read from the registry, because
-        platform.processor() only returns a generic identifier.
+        This function returns the processor name. On Windows it is read from the registry and on macOS
+        with sysctl, because platform.processor() only returns a generic identifier ("arm" on a Mac).
 
         return: The processor name as a string.
     """
@@ -37,6 +38,9 @@ def _cpu_name():
         name, _ = winreg.QueryValueEx(key, "ProcessorNameString")
         return name.strip()
     except (ImportError, OSError):
+        if platform.system() == "Darwin":
+            return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"],
+                                  capture_output=True, text=True).stdout.strip()
         return platform.processor()
 
 

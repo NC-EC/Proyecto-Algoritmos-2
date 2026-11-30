@@ -1,8 +1,8 @@
 {
-  "fecha": "2026-11-30T10:37:58",
+  "fecha": "2026-11-30T15:19:23",
   "python": "3.15.2",
   "sistema_operativo": "Darwin 27.2.0 (Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:58 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6050)",
-  "procesador": "arm",
+  "procesador": "Apple M5 Pro",
   "librerias": {
     "osmnx": "2.2.0",
     "networkx": "3.7",

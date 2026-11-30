@@ -4,7 +4,7 @@ Situación Problema 2 · Planeador de rutas en San Salvador, El Salvador.
 
 ## Versión de Python
 
-**Python 3.12.** Versiones más nuevas (3.14, 3.15) pueden no tener paquetes listos para `geopandas`/`osmnx`.
+Probado con **Python 3.12** (Windows) y **Python 3.15.2** (macOS). Con 3.15.2 todos los paquetes instalaron con wheels, sin compilar nada. Los números del reporte se midieron con 3.15.2.
 
 ## Librerías
 
@@ -13,24 +13,26 @@ Situación Problema 2 · Planeador de rutas en San Salvador, El Salvador.
 | `osmnx` | 2.2.0 | Descargar el mapa de OpenStreetMap (trae `networkx`, `geopandas`, `shapely`, `pyproj`) |
 | `simpleai` | 0.8.3 | Algoritmos de búsqueda (BFS, DFS, UCS, IDDFS, primero el mejor, A*) |
 | `geopy` | 2.5.0 | Distancia entre vértices, como en el ejemplo del enunciado |
-| `matplotlib` | 3.11.2 | Figuras y la interfaz gráfica |
+| `matplotlib` | 3.11.2 | Figuras del reporte (la app es una página web y no usa matplotlib) |
 | `pandas` | 3.1.1 | Tablas de resultados (CSV) |
 
-No se usa `scipy`.
+No se usa `scipy`. La app (`app.py`) solo usa la biblioteca estándar (`http.server`), así que no necesita nada más.
 
 ## Instalación
 
 Con `pip`:
 ```
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS / Linux
 pip install osmnx simpleai==0.8.3 geopy matplotlib pandas
 ```
 
 Con `uv`:
 ```
-uv venv --python 3.12
-.venv\Scripts\activate
+uv venv --python 3.12            # o 3.15
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS / Linux
 uv pip install osmnx simpleai==0.8.3 geopy matplotlib pandas
 ```
 
