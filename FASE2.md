@@ -11,17 +11,20 @@ No pasar al siguiente paso si la comprobación falla.
 - Todo número del reporte sale de un CSV en `resultados/` generado por script. Nada se copia a mano.
 - Todo lo configurable (semilla, límite de 60 s, rutas de archivos) se toma de `config.py`.
 - El mapa se carga con `mapa.load_map()` y las listas con `mapa.build_adjacency(G)`. No se vuelve a descargar.
-- Estilo de los archivos de la Fase 2: como las tareas del curso. Pocos comentarios, cortos y en español; sin
-  docstrings de triple comilla; sin anotaciones de tipo; nombres en español; separadores `#----` como el resto
-  del repo. No modificar archivos de otras fases (`kdtree.py`, `componente1_kdtree.py`, `mapa.py`).
+- Estilo de los archivos de la Fase 2: funciones, variables y clases en inglés con nombres cortos
+  (`run`, `pick_pairs`, `path_stats`). Muy pocos comentarios, de una línea y en español. Sin docstrings de triple
+  comilla y sin anotaciones de tipo (nada de `x: int` ni `-> list`). Separadores `#----` como el resto del repo.
+  Textos que ve el usuario (prints, columnas de CSV, figuras) en español.
+  No modificar archivos de otras fases (`kdtree.py`, `componente1_kdtree.py`, `mapa.py`).
 - Antes de cada commit: `python -m unittest discover tests` debe pasar.
 - Trabajar en la rama `fase2`. Un commit por paso. `cache/` no se sube.
 
 ## Lo que ya está hecho
 
-- `busquedas.py`: `MapSearchProblem` (subclase de `SearchProblem`), heurística haversine, límite de tiempo
-  (`TiempoAgotado` lanzado desde `actions`), contador de nodos expandidos (en `actions`), bidireccional propia
-  por capas y `correr(nombre, problem)` que ejecuta cualquiera de los 7 algoritmos con `graph_search=True`.
+- `busquedas.py`: `MapSearchProblem` (subclase de `SearchProblem`), `haversine`, `get_coords`, `max_speed`,
+  `path_stats`, límite de tiempo (`Timeout` lanzado desde `actions`), contador `problem.expanded` (en `actions`),
+  `bidirectional` propia por capas y `run(name, problem)`, que ejecuta cualquiera de los 7 algoritmos con
+  `graph_search=True` y devuelve `{"path", "time", "done", "expanded"}`.
 - `tests/test_busquedas.py`: 10 pruebas (heurística contra `great_circle`, UCS = A*, bidireccional, ejemplo 3
   de las diapositivas, límite de tiempo, los 7 algoritmos dan rutas válidas).
 - No cambiar la formulación ni la bidireccional sin avisar a Paul: siguen las diapositivas del profesor.
@@ -56,7 +59,7 @@ pero no óptimo; BFS y bidireccional son óptimos en aristas, no en metros.
 - Comprobación: pruebas en verde y los dos archivos existen.
 
 ### Paso 2. Parejas → `resultados/parejas.csv`
-- Script `componente2_rutas.py`, función `elegir_parejas(adj, coords, n_por_categoria, rnd)`.
+- Script `componente2_rutas.py`, función `pick_pairs(adj, coords, n, rnd)`.
 - Banco mínimo: 5 por categoría. Banco extenso: 20 por categoría, que **incluye** las 5 del mínimo
   (las primeras 5 de cada categoría son el banco mínimo).
 - Columnas: `pareja, banco, categoria, origen, destino, lat_origen, lon_origen, lat_destino, lon_destino,
@@ -76,7 +79,7 @@ pero no óptimo; BFS y bidireccional son óptimos en aristas, no en metros.
 - Comprobación: 420 filas; las mismas condiciones del paso 3.
 
 ### Paso 5. Generalización → `resultados/rutas_travel_time.csv`
-- Las 60 parejas con costo = `travel_time` (heurística = haversine / `velocidad_maxima(adj)`).
+- Las 60 parejas con costo = `travel_time` (`weight="travel_time"`, `vmax=max_speed(adj)`).
 - Mismas columnas, pero `costo_relativo` se calcula con el tiempo de viaje contra UCS con `travel_time`.
 - Comprobación: UCS y A* con `costo_relativo` = 1; reportar cuántas rutas óptimas en tiempo difieren de las
   óptimas en metros.
