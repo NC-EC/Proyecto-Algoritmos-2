@@ -1,4 +1,4 @@
-# Fase 2 · Notas para la sección 3 del reporte
+# Fase 2: notas para la sección 3 del reporte
 
 Datos de `rutas_minimo.csv`, `rutas_extenso.csv`, `rutas_travel_time.csv`, `rutas_pesos.csv` y `rutas_resumen.csv`.
 Categorías según la distancia geodésica entre origen y destino: corta (100 m a 1 km), media (1 a 5 km) y larga
@@ -7,13 +7,13 @@ Los tiempos son la mediana de 3 corridas y cambian entre ejecuciones y computado
 
 ## Formulación como problema de búsqueda
 
-- **Estados:** los vértices del grafo (su ID). El mapa es un dato fijo del problema.
-- **Estado inicial:** el vértice de origen.
-- **Acciones:** moverse a uno de los sucesores del vértice actual, respetando el sentido de las calles.
-- **Modelo de transición:** el resultado de la acción es el vértice sucesor elegido.
-- **Prueba del objetivo:** el vértice actual es el destino.
-- **Costo:** la longitud de la arista en metros (`length`); en la generalización, su tiempo de viaje en segundos.
-- **Heurística:** distancia haversine al destino (en la generalización, dividida entre la velocidad máxima).
+- Estados: los vértices del grafo (su ID). El mapa es un dato fijo del problema.
+- Estado inicial: el vértice de origen.
+- Acciones: moverse a uno de los sucesores del vértice actual, respetando el sentido de las calles.
+- Modelo de transición: el resultado de la acción es el vértice sucesor elegido.
+- Prueba del objetivo: el vértice actual es el destino.
+- Costo: la longitud de la arista en metros (`length`); en la generalización, su tiempo de viaje en segundos.
+- Heurística: distancia haversine al destino (en la generalización, dividida entre la velocidad máxima).
 - Los algoritmos de SimpleAI corren como búsqueda de grafo; la bidireccional es implementación propia (dos BFS).
 
 ## Completitud

@@ -1,10 +1,10 @@
 # Entorno y librerías
 
-Situación Problema 2 · Planeador de rutas en San Salvador, El Salvador.
+Situación Problema 2: planeador de rutas en San Salvador, El Salvador.
 
 ## Versión de Python
 
-Probado con **Python 3.12** (Windows) y **Python 3.15.2** (macOS). Con 3.15.2 todos los paquetes instalaron con wheels, sin compilar nada. Los números del reporte se midieron con 3.15.2.
+Probado con Python 3.12 (Windows) y Python 3.15.2 (macOS). Con 3.15.2 todos los paquetes instalaron con wheels, sin compilar nada. Los números del reporte se midieron con 3.15.2.
 
 ## Librerías
 
@@ -41,8 +41,8 @@ Comprobación:
 python -c "import osmnx, simpleai, geopy; print(osmnx.__version__)"
 ```
 
-## Notas importantes
+## Notas
 
-- **Reglas del enunciado:** los algoritmos de búsqueda solo pueden ser de SimpleAI o implementación propia. No se pueden usar `nx.shortest_path`, `ox.shortest_path`, `nx.astar_path`, `nx.dijkstra_path` ni similares.
-- **OSMnx 2.x:** `ox.speed.add_edge_speeds` y `ox.speed.add_edge_travel_times` del enunciado ya no existen. Ahora son `ox.routing.add_edge_speeds` y `ox.routing.add_edge_travel_times`.
+- Según el enunciado, los algoritmos de búsqueda solo pueden ser de SimpleAI o implementación propia. No se pueden usar `nx.shortest_path`, `ox.shortest_path`, `nx.astar_path`, `nx.dijkstra_path` ni similares.
+- En OSMnx 2.x ya no existen `ox.speed.add_edge_speeds` ni `ox.speed.add_edge_travel_times`, que son los del enunciado. Ahora son `ox.routing.add_edge_speeds` y `ox.routing.add_edge_travel_times`.
 - La primera descarga del mapa necesita internet. Los grafos descargados se guardan en `cache/`, que no se sube al repo.

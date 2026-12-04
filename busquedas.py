@@ -1,10 +1,3 @@
-#------------------------------------------------------------------------------------------------------------------
-#   Fase 2: el mapa como problema de búsqueda (SimpleAI), heurística y búsqueda bidireccional propia.
-#------------------------------------------------------------------------------------------------------------------
-
-#------------------------------------------------------------------------------------------------------------------
-#   Imports
-#------------------------------------------------------------------------------------------------------------------
 import math
 import time
 from collections import deque
@@ -14,15 +7,13 @@ from simpleai.search import (SearchProblem, breadth_first, depth_first, uniform_
 
 import config
 
-EARTH_R = 6371009       # Mismo radio que ox.distance.great_circle
+EARTH_R = 6371009
 
 
 class Timeout(Exception):
     pass
 
-#------------------------------------------------------------------------------------------------------------------
-#   Map data
-#------------------------------------------------------------------------------------------------------------------
+
 def haversine(lat1, lon1, lat2, lon2):
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
@@ -45,7 +36,6 @@ def max_speed(adj):
 
 
 def path_stats(adj, path):
-    # Metros, segundos y aristas de una ruta
     meters, seconds = 0, 0
     for u, v in zip(path, path[1:]):
         for w, length, t in adj[u]:
@@ -55,11 +45,8 @@ def path_stats(adj, path):
                 break
     return meters, seconds, len(path) - 1
 
-#------------------------------------------------------------------------------------------------------------------
-#   Search problem
-#------------------------------------------------------------------------------------------------------------------
-class MapSearchProblem(SearchProblem):
 
+class MapSearchProblem(SearchProblem):
     def __init__(self, start, goal, adj, coords, adj_inv=None, weight="length", vmax=None,
                  limit=config.LIMITE_BUSQUEDA_S):
         super().__init__(initial_state=start)
@@ -82,7 +69,6 @@ class MapSearchProblem(SearchProblem):
             raise Timeout()
 
     def actions(self, state):
-        # Se llama una vez por nodo expandido
         self.check_time()
         self.expanded += 1
         self.explored.append(state)
@@ -103,11 +89,8 @@ class MapSearchProblem(SearchProblem):
         d = haversine(*self.coords[state], *self.coords[self.goal])
         return d if self.k == 1 else d / self.vmax
 
-#------------------------------------------------------------------------------------------------------------------
-#   Bidirectional search
-#------------------------------------------------------------------------------------------------------------------
+
 def expand(problem, queue, parents, other, nbrs):
-    # Expande una capa; se marca y se guarda el padre al meter a la cola
     for _ in range(len(queue)):
         u = queue.popleft()
         problem.check_time()
@@ -149,9 +132,7 @@ def bidirectional(problem):
             return path
     return None
 
-#------------------------------------------------------------------------------------------------------------------
-#   Run
-#------------------------------------------------------------------------------------------------------------------
+
 ALGORITHMS = {
     "BFS": breadth_first,
     "DFS": depth_first,
@@ -178,7 +159,3 @@ def run(name, problem):
         done = False
     t = time.perf_counter() - t0
     return {"path": path, "time": t, "done": done, "expanded": problem.expanded}
-
-#------------------------------------------------------------------------------------------------------------------
-#   End of file
-#------------------------------------------------------------------------------------------------------------------

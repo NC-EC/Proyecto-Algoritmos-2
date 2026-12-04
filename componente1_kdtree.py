@@ -1,18 +1,3 @@
-#------------------------------------------------------------------------------------------------------------------
-#   Component 1 experiments: optimized search of the nearest vertex with our KD tree.
-#
-#   Step 1. Conversion from latitude/longitude to the planar coordinates of the graph.
-#   Step 2. KD tree construction time.
-#   Step 3. Nearest vertex of 20 real locations of San Salvador with the KD tree.
-#   Step 4. The same 20 locations with exhaustive search, and the comparison of times.
-#   Extra.  Bench of 10,000 random queries, scalability with n and visited nodes.
-#
-#   Every number of the report comes from the CSV files written here in resultados/.
-#------------------------------------------------------------------------------------------------------------------
-
-#------------------------------------------------------------------------------------------------------------------
-#   Imports
-#------------------------------------------------------------------------------------------------------------------
 import csv
 import gc
 import math
@@ -30,9 +15,6 @@ import config
 from mapa import load_map, latlon_to_xy, make_transformer, _prepare_folders
 from kdtree import build_kd_tree, nearest_neighbor, exhaustive_nearest, tree_stats
 
-#------------------------------------------------------------------------------------------------------------------
-#   Experiment parameters
-#------------------------------------------------------------------------------------------------------------------
 LUGARES = [
     "Catedral Metropolitana", "Palacio Nacional", "Teatro Nacional", "Mercado Central",
     "Plaza Gerardo Barrios", "Monumento al Divino Salvador del Mundo", "Estadio Cuscatlán",
@@ -41,31 +23,21 @@ LUGARES = [
     "Parque Bicentenario", "Zona Rosa", "Torre Futura", "Basílica Sagrado Corazón",
     "Museo de Arte de El Salvador", "Plaza Mundo Soyapango",
 ]
-# Nota: "Centro Internacional de Ferias y Convenciones" (CIFCO) no está en Nominatim con ese nombre y el único
-# resultado parecido ("CIFCO Fenadesal") no se pudo confirmar; se reemplazó por Plaza Mundo Soyapango.
-DISTANCIA_MAX_VERTICE_M = 500       # Una coordenada a más de 500 m del vértice más cercano se considera fuera del mapa.
+DISTANCIA_MAX_VERTICE_M = 500
 
-REPS_CONSTRUCCION = 5               # Repeticiones para medir la construcción del árbol.
-LOTES = 5                           # Lotes de medición por consulta (media ± desviación estándar entre lotes).
-REPS_KD = 200                       # Llamadas por lote con el árbol KD (5 x 200 = 1000 consultas).
-REPS_EXH = 20                       # Llamadas por lote con la búsqueda exhaustiva (5 x 20 = 100 consultas).
+REPS_CONSTRUCCION = 5
+LOTES = 5
+REPS_KD = 200
+REPS_EXH = 20
 
-N_BANCO = 10000                     # Consultas aleatorias del banco amplio.
-TAMANOS_REALES = [500, 1000, 2000, 5000, 10000]   # Subconjuntos de vértices reales (más todos los vértices).
-TAMANOS_SINTETICOS = [25000, 50000, 100000]       # Puntos uniformes en la misma caja, para ver la tendencia.
+N_BANCO = 10000
+TAMANOS_REALES = [500, 1000, 2000, 5000, 10000]
+TAMANOS_SINTETICOS = [25000, 50000, 100000]
 CONSULTAS_ESC_KD = 2000
 CONSULTAS_ESC_EXH = 100
 
-#------------------------------------------------------------------------------------------------------------------
-#   Auxiliar functions
-#------------------------------------------------------------------------------------------------------------------
-def write_csv(path, rows):
-    """
-        This function writes a list of dictionaries as a CSV file (UTF-8 with BOM so Excel shows the accents).
 
-        param path: The output path.
-        param rows: A non-empty list of dictionaries with the same keys.
-    """
+def write_csv(path, rows):
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         writer.writeheader()
@@ -73,18 +45,9 @@ def write_csv(path, rows):
 
 
 def time_per_call(func, reps, batches=LOTES):
-    """
-        This function measures the average time of one call of func. It runs one warm-up call and then
-        `batches` batches of `reps` calls each.
-
-        param func: A function without arguments.
-        param reps: Calls per batch.
-        param batches: Number of batches.
-        return: A tuple (mean, std) of the time per call in seconds, across batches.
-    """
     func()
     per_call = []
-    gc.disable()        # El recolector de basura de Python mete pausas aleatorias en las mediciones.
+    gc.disable()
     try:
         for _ in range(batches):
             t0 = time.perf_counter()
@@ -97,14 +60,6 @@ def time_per_call(func, reps, batches=LOTES):
 
 
 def time_build(data, reps):
-    """
-        This function measures the KD tree construction time, after one warm-up build, with the garbage
-        collector disabled.
-
-        param data: The list of points.
-        param reps: Number of repetitions.
-        return: A tuple (times, root) with the list of times in seconds and the last tree built.
-    """
     root = build_kd_tree(data)
     times = []
     gc.disable()
@@ -119,29 +74,12 @@ def time_build(data, reps):
 
 
 def bounding_box(points):
-    """
-        This function returns the bounding box of a list of points.
-
-        param points: A list of points (x, y, id).
-        return: A tuple (xmin, xmax, ymin, ymax).
-    """
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
     return min(xs), max(xs), min(ys), max(ys)
 
-#------------------------------------------------------------------------------------------------------------------
-#   Step 1: coordinate conversion
-#------------------------------------------------------------------------------------------------------------------
-def step1_conversion(G, G_proj, coords):
-    """
-        This function converts the first location and one graph vertex from lat/lon to UTM with OSMnx and with
-        pyproj, and compares them with the projected graph.
 
-        param G: The lat/lon graph.
-        param G_proj: The projected graph.
-        param coords: The list of the 20 locations (dictionaries with lugar, lat, lon).
-        return: The list of rows written to kdtree_conversion.csv.
-    """
+def step1_conversion(G, G_proj, coords):
     crs = G_proj.graph["crs"]
     transformer = make_transformer(crs)
     rows = []
@@ -166,16 +104,8 @@ def step1_conversion(G, G_proj, coords):
     write_csv(config.RESULTADOS_DIR / "kdtree_conversion.csv", rows)
     return rows
 
-#------------------------------------------------------------------------------------------------------------------
-#   Step 2: construction
-#------------------------------------------------------------------------------------------------------------------
-def step2_construction(points):
-    """
-        This function measures the KD tree construction time with all the vertices.
 
-        param points: The list of points (x, y, node_id) of the projected graph.
-        return: A tuple (root, row) with the tree and the row written to kdtree_construccion.csv.
-    """
+def step2_construction(points):
     times, root = time_build(points, REPS_CONSTRUCCION)
     height, leaves, multi = tree_stats(root)
     row = {"vertices": len(points), "repeticiones": REPS_CONSTRUCCION,
@@ -186,18 +116,8 @@ def step2_construction(points):
     write_csv(config.RESULTADOS_DIR / "kdtree_construccion.csv", [row])
     return root, row
 
-#------------------------------------------------------------------------------------------------------------------
-#   Step 3: the 20 locations
-#------------------------------------------------------------------------------------------------------------------
-def geocode_locations(root, transformer):
-    """
-        This function obtains the coordinates of the 20 locations with Nominatim (ox.geocode). They are saved in
-        resultados/coordenadas_20.csv and reused on later runs, so the results do not change if OSM changes.
 
-        param root: The KD tree, used to check that each location falls inside the map.
-        param transformer: The lat/lon -> UTM transformer.
-        return: The list of locations (dictionaries).
-    """
+def geocode_locations(root, transformer):
     path = config.RESULTADOS_DIR / "coordenadas_20.csv"
     cached = {}
     if path.exists():
@@ -210,7 +130,7 @@ def geocode_locations(root, transformer):
     today = datetime.now().date().isoformat()
     coords = []
     for lugar in LUGARES:
-        if lugar in cached:                 # Ya geocodificado en una corrida anterior: se reutiliza.
+        if lugar in cached:
             coords.append(cached[lugar])
             continue
         lat = lon = None
@@ -239,16 +159,6 @@ def geocode_locations(root, transformer):
 
 
 def steps3_4_twenty_locations(points, root, coords, transformer):
-    """
-        This function finds the nearest vertex of each location with the KD tree and with exhaustive search,
-        and measures both times.
-
-        param points: The list of points (x, y, node_id).
-        param root: The KD tree.
-        param coords: The list of locations.
-        param transformer: The lat/lon -> UTM transformer.
-        return: The list of rows written to kdtree_20.csv.
-    """
     rows = []
     for c in coords:
         if c["fuente"] == "" or c["dentro_del_mapa"] == "no":
@@ -272,17 +182,8 @@ def steps3_4_twenty_locations(points, root, coords, transformer):
     write_csv(config.RESULTADOS_DIR / "kdtree_20.csv", rows)
     return rows
 
-#------------------------------------------------------------------------------------------------------------------
-#   Extra: bench, scalability and visited nodes
-#------------------------------------------------------------------------------------------------------------------
-def bench(points, root):
-    """
-        This function compares the KD tree with exhaustive search on N_BANCO random points inside the map box.
 
-        param points: The list of points (x, y, node_id).
-        param root: The KD tree.
-        return: A dictionary with the summary.
-    """
+def bench(points, root):
     rng = random.Random(config.SEMILLA)
     xmin, xmax, ymin, ymax = bounding_box(points)
     rows = []
@@ -320,13 +221,6 @@ def bench(points, root):
 
 
 def scalability(points):
-    """
-        This function measures construction and query times for several sizes n: random subsets of the real
-        vertices, all the vertices and synthetic uniform points in the same box.
-
-        param points: The list of points (x, y, node_id).
-        return: The list of rows written to kdtree_escalabilidad.csv.
-    """
     rng = random.Random(config.SEMILLA)
     box = bounding_box(points)
     datasets = [(n, "vértices reales", rng.sample(points, n)) for n in TAMANOS_REALES]
@@ -366,16 +260,8 @@ def scalability(points):
     write_csv(config.RESULTADOS_DIR / "kdtree_escalabilidad.csv", rows)
     return rows
 
-#------------------------------------------------------------------------------------------------------------------
-#   Figures
-#------------------------------------------------------------------------------------------------------------------
-def plot_scalability(rows):
-    """
-        This function draws the construction time against n log n and the query times against log n (KD tree)
-        and n (exhaustive search). Each reference curve is scaled to pass through the largest real size.
 
-        param rows: The rows of kdtree_escalabilidad.csv.
-    """
+def plot_scalability(rows):
     ns = [r["n"] for r in rows]
     build = [r["construccion_media_s"] for r in rows]
     kd = [r["consulta_kd_us"] for r in rows]
@@ -421,12 +307,6 @@ def plot_scalability(rows):
 
 
 def plot_visited(rows):
-    """
-        This function draws the average number of visited nodes per query against n, next to log2 n and the
-        total number of nodes of the tree.
-
-        param rows: The rows of kdtree_escalabilidad.csv.
-    """
     ns = [r["n"] for r in rows]
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.plot(ns, [r["nodos_totales_arbol"] for r in rows], "s--", color="#d62728", label="Nodos totales del árbol (2n − 1)")
@@ -445,12 +325,6 @@ def plot_visited(rows):
 
 
 def plot_twenty(G, rows):
-    """
-        This function draws the 20 locations and their nearest vertices on the map.
-
-        param G: The lat/lon graph.
-        param rows: The rows of kdtree_20.csv.
-    """
     fig, ax = ox.plot_graph(G, show=False, close=False, bgcolor="white", node_size=0,
                             edge_color="#bbbbbb", edge_linewidth=0.3, figsize=(10, 10))
     for i, r in enumerate(rows, start=1):
@@ -465,9 +339,7 @@ def plot_twenty(G, rows):
     fig.savefig(config.FIGURAS_DIR / "kdtree_20_lugares.png", dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
-#------------------------------------------------------------------------------------------------------------------
-#   Program
-#------------------------------------------------------------------------------------------------------------------
+
 if __name__ == "__main__":
     _prepare_folders()
     G, G_proj, info = load_map()
@@ -516,7 +388,3 @@ if __name__ == "__main__":
     print("\nArchivos en resultados/: kdtree_conversion.csv, kdtree_construccion.csv, coordenadas_20.csv, "
           "kdtree_20.csv, kdtree_banco.csv, kdtree_banco_resumen.csv, kdtree_escalabilidad.csv")
     print("Figuras: kdtree_escalabilidad.png, kdtree_nodos_visitados.png, kdtree_20_lugares.png")
-
-#------------------------------------------------------------------------------------------------------------------
-#   End of file
-#------------------------------------------------------------------------------------------------------------------

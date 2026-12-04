@@ -1,13 +1,3 @@
-#------------------------------------------------------------------------------------------------------------------
-#   Fase 2: experimentos del planeador de rutas (Componente 2).
-#
-#   Uso:  python componente2_rutas.py            corre todos los pasos
-#         python componente2_rutas.py parejas    corre solo un paso
-#------------------------------------------------------------------------------------------------------------------
-
-#------------------------------------------------------------------------------------------------------------------
-#   Imports
-#------------------------------------------------------------------------------------------------------------------
 import csv
 import gc
 import random
@@ -24,14 +14,11 @@ import config
 from mapa import load_map, build_adjacency
 from busquedas import ALGORITHMS, MapSearchProblem, get_coords, max_speed, path_stats, run
 
-#------------------------------------------------------------------------------------------------------------------
-#   Parameters
-#------------------------------------------------------------------------------------------------------------------
 CATEGORIES = ["corta", "media", "larga"]
-N_PER_CAT = 20          # Parejas por categoría en el banco extenso
-N_MIN = 5               # Las primeras de cada categoría forman el banco mínimo
+N_PER_CAT = 20
+N_MIN = 5
 
-REPS = 3                # Repeticiones del tiempo si la corrida termina
+REPS = 3
 TOL = 1e-9
 
 PAIRS_CSV = config.RESULTADOS_DIR / "parejas.csv"
@@ -50,9 +37,7 @@ CAT_COLORS = {"corta": "#257de0", "media": "#f47230", "larga": "#00b894"}
 ROUTE_COLORS = {"BFS": "#257de0", "DFS": "#f47230", "UCS": "#00b894", "IDDFS": "#f2a600",
                 "Bidireccional": "#ee7fac", "Greedy": "#008a17", "A*": "#6a4ce2"}
 
-#------------------------------------------------------------------------------------------------------------------
-#   Auxiliar functions
-#------------------------------------------------------------------------------------------------------------------
+
 def load_data():
     G = load_map()[0]
     adj, adj_inv = build_adjacency(G)[:2]
@@ -70,9 +55,7 @@ def read_csv(path):
     with open(path, newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
-#------------------------------------------------------------------------------------------------------------------
-#   Pairs
-#------------------------------------------------------------------------------------------------------------------
+
 def category(d):
     if 100 <= d <= 1000:
         return "corta"
@@ -84,7 +67,6 @@ def category(d):
 
 
 def pick_pairs(adj, coords, n_per_cat, rnd):
-    # Muestreo con rechazo hasta llenar las tres categorías
     nodes = list(adj)
     found = {c: [] for c in CATEGORIES}
     used = set()
@@ -114,11 +96,8 @@ def make_pairs(data):
     write_csv(PAIRS_CSV, rows)
     print(f"Parejas guardadas: {len(rows)} en {PAIRS_CSV.name}")
 
-#------------------------------------------------------------------------------------------------------------------
-#   Banks
-#------------------------------------------------------------------------------------------------------------------
+
 def measure(name, problem):
-    # Mediana de 3 corridas; si no termina no se repite
     gc.collect()
     first = run(name, problem)
     times = [first["time"]]
@@ -155,7 +134,6 @@ def solve_pair(pair, data, weight, vmax, label):
             row["costo_m"], row["tiempo_viaje_s"], row["aristas"] = path_stats(adj, r["path"])
         rows.append(row)
 
-    # Costo relativo contra UCS con el mismo peso
     done = {row["algoritmo"]: row for row in rows if row["termino"] == "sí"}
     if "UCS" in done:
         best = done["UCS"][cost_col]
@@ -193,7 +171,6 @@ def travel_time_bank(data):
 
 
 def compare_weights():
-    # Ruta más corta (metros) contra ruta más rápida (segundos), las dos de UCS
     short = {r["pareja"]: r for r in read_csv(EXT_CSV) if r["algoritmo"] == "UCS" and r["termino"] == "sí"}
     fast = {r["pareja"]: r for r in read_csv(TT_CSV) if r["algoritmo"] == "UCS" and r["termino"] == "sí"}
     rows = []
@@ -211,9 +188,7 @@ def compare_weights():
     n = sum(r["ruta_distinta"] == "sí" for r in rows)
     print(f"La ruta más rápida es distinta de la más corta en {n} de {len(rows)} parejas")
 
-#------------------------------------------------------------------------------------------------------------------
-#   Summary
-#------------------------------------------------------------------------------------------------------------------
+
 def is_optimal(row):
     return row["termino"] == "sí" and row["costo_relativo"] != "" and abs(float(row["costo_relativo"]) - 1) <= TOL
 
@@ -231,7 +206,6 @@ def summary_row(weight, name, cat, rows):
 
 
 def pick_default(summary):
-    # Termina siempre y da la ruta más corta; entre esos, el de menor mediana de tiempo
     length = [r for r in summary if r["peso"] == "length"]
     valid = [name for name in ALGORITHMS
              if all(r["pct_termino"] == 100 and r["pct_optimas"] == 100
@@ -260,11 +234,8 @@ def summarize(data=None):
     if getattr(config, "ALGORITMO_DEFECTO", None) != best:
         print(f'AVISO: poner ALGORITMO_DEFECTO = "{best}" en config.py')
 
-#------------------------------------------------------------------------------------------------------------------
-#   Figures
-#------------------------------------------------------------------------------------------------------------------
+
 def grouped_boxes(rows, column, title, ylabel):
-    # Una caja por algoritmo y categoría, en escala logarítmica
     fig, ax = plt.subplots(figsize=(12, 6))
     names = list(ALGORITHMS)
     for j, cat in enumerate(CATEGORIES):
@@ -318,7 +289,6 @@ def plot_ratios(rows):
 
 
 def plot_routes(data):
-    # Primera pareja larga del banco mínimo; las de abajo van más gruesas y dos van punteadas
     G, adj, adj_inv, coords = data
     pair = next(p for p in read_csv(PAIRS_CSV) if p["banco"] == "minimo" and p["categoria"] == "larga")
     s, g = int(pair["origen"]), int(pair["destino"])
@@ -366,9 +336,7 @@ def make_figures(data):
     plot_ratios(rows)
     plot_routes(data)
 
-#------------------------------------------------------------------------------------------------------------------
-#   Program
-#------------------------------------------------------------------------------------------------------------------
+
 STEPS = {
     "parejas": make_pairs,
     "minimo": min_bank,
@@ -377,6 +345,7 @@ STEPS = {
     "resumen": summarize,
     "figuras": make_figures,
 }
+
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(STEPS)
@@ -389,7 +358,3 @@ if __name__ == "__main__":
     for name in names:
         print(f"\n--- Paso: {name} ---")
         STEPS[name](data)
-
-#------------------------------------------------------------------------------------------------------------------
-#   End of file
-#------------------------------------------------------------------------------------------------------------------

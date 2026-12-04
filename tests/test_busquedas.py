@@ -1,10 +1,3 @@
-#------------------------------------------------------------------------------------------------------------------
-#   Pruebas de la Fase 2: heurística, optimalidad de UCS y A*, bidireccional y límite de tiempo.
-#------------------------------------------------------------------------------------------------------------------
-
-#------------------------------------------------------------------------------------------------------------------
-#   Imports
-#------------------------------------------------------------------------------------------------------------------
 import random
 import sys
 import unittest
@@ -16,11 +9,8 @@ import osmnx as ox
 
 from busquedas import MapSearchProblem, run, haversine, path_stats, max_speed
 
-#------------------------------------------------------------------------------------------------------------------
-#   Datos de prueba
-#------------------------------------------------------------------------------------------------------------------
+
 def grid_graph(n, seed):
-    # Rejilla con calles de uno y dos sentidos; cada arista mide al menos su línea recta
     rnd = random.Random(seed)
     coords = {}
     for i in range(n):
@@ -56,11 +46,8 @@ def valid_path(adj, path, s, g):
         return False
     return all(any(w == v for w, _, _ in adj[u]) for u, v in zip(path, path[1:]))
 
-#------------------------------------------------------------------------------------------------------------------
-#   Pruebas
-#------------------------------------------------------------------------------------------------------------------
-class TestHeuristic(unittest.TestCase):
 
+class TestHeuristic(unittest.TestCase):
     def test_great_circle(self):
         rnd = random.Random(2026)
         for _ in range(200):
@@ -70,7 +57,6 @@ class TestHeuristic(unittest.TestCase):
                                    ox.distance.great_circle(lat1, lon1, lat2, lon2), delta=1e-6)
 
     def test_admissible(self):
-        # h(s) <= costo óptimo (UCS)
         adj, adj_inv, coords = grid_graph(6, 1)
         for s in range(0, 36, 5):
             p = MapSearchProblem(s, 35, adj, coords)
@@ -80,7 +66,6 @@ class TestHeuristic(unittest.TestCase):
 
 
 class TestOptimality(unittest.TestCase):
-
     def test_ucs_astar_cost(self):
         adj, adj_inv, coords = grid_graph(8, 7)
         vmax = max_speed(adj)
@@ -101,9 +86,7 @@ class TestOptimality(unittest.TestCase):
 
 
 class TestBidirectional(unittest.TestCase):
-
     def test_slides_example(self):
-        # Ejemplo 3 de las diapositivas: A, D, F
         suc = {"A": "BCD", "B": "D", "C": "E", "D": "ACF", "E": "DG", "F": "BG", "G": ""}
         coords = {v: (13.69, -89.22) for v in suc}
         adj = {u: [(v, 1, 1) for v in suc[u]] for u in suc}
@@ -116,7 +99,6 @@ class TestBidirectional(unittest.TestCase):
         self.assertEqual(run("BFS", p)["path"], ["A", "D", "F"])
 
     def test_hand_example(self):
-        # Por capas gana 0, 4, 3 aunque mida más
         coords = {i: (13.69, -89.22 + i * 0.001) for i in range(5)}
         adj = {0: [(1, 100, 10), (4, 500, 50)], 1: [(2, 100, 10)], 2: [(3, 100, 10)], 3: [], 4: [(3, 500, 50)]}
         adj_inv = {v: [] for v in adj}
@@ -128,7 +110,6 @@ class TestBidirectional(unittest.TestCase):
         self.assertEqual(run("BFS", p)["path"], [0, 4, 3])
 
     def test_one_way(self):
-        # De 2 a 0 no hay ruta
         coords = {i: (13.69, -89.22 + i * 0.001) for i in range(3)}
         adj = {0: [(1, 100, 10)], 1: [(2, 100, 10)], 2: []}
         adj_inv = {0: [], 1: [(0, 100, 10)], 2: [(1, 100, 10)]}
@@ -150,7 +131,6 @@ class TestBidirectional(unittest.TestCase):
 
 
 class TestTimeout(unittest.TestCase):
-
     def test_timeout(self):
         adj, adj_inv, coords = grid_graph(6, 2)
         for name in ("BFS", "Bidireccional"):
@@ -160,7 +140,6 @@ class TestTimeout(unittest.TestCase):
 
 
 class TestAll(unittest.TestCase):
-
     def test_all_valid(self):
         adj, adj_inv, coords = grid_graph(6, 9)
         p = MapSearchProblem(0, 35, adj, coords, adj_inv=adj_inv)
@@ -173,7 +152,3 @@ class TestAll(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-#------------------------------------------------------------------------------------------------------------------
-#   End of file
-#------------------------------------------------------------------------------------------------------------------
